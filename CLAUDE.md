@@ -1,0 +1,224 @@
+# PawTrack
+
+Application web de suivi médical pour animaux de compagnie : carnet de santé,
+soins récurrents, statut des protections et rappels par e-mail.
+
+Le dépôt contient deux applications indépendantes, qui communiquent uniquement
+en HTTP/JSON.
+
+```
+api/     API REST Symfony + API Platform (port 8000)
+app/     Client React + Vite (port 5173)
+docker/  Image PHP-FPM et configuration Nginx
+```
+
+## Stack
+
+| Domaine | Technologies |
+|---|---|
+| Backend | PHP 8.4 (Docker, ≥ 8.2 requis), Symfony 7.4, API Platform 4.3, Doctrine ORM 3.6 |
+| Base de données | MySQL 8.0 |
+| Authentification | LexikJWTAuthenticationBundle, JWT en cookie `httpOnly` |
+| E-mails | Symfony Mailer, Twig, Mailpit en développement |
+| Frontend | React 19, Vite 8, React Router 7, React Hook Form 7, CSS Modules |
+| Qualité | PHPUnit 13, ESLint 10 |
+| Environnement | Docker Compose |
+
+Le frontend est en JavaScript. Ne pas introduire TypeScript ni une nouvelle
+dépendance sans validation préalable.
+
+## Commandes
+
+```bash
+# Environnement
+docker compose up -d
+
+# Backend
+docker compose exec php composer install
+docker compose exec php php bin/console doctrine:migrations:migrate
+docker compose exec php php bin/console cache:clear
+docker compose exec php php bin/phpunit
+
+# Frontend
+docker compose exec node npm run lint
+docker compose exec node npm run build
+
+# Traitements planifiés
+docker compose exec php php bin/console app:plans:run
+docker compose exec php php bin/console app:reminders:sync
+docker compose exec php php bin/console app:reminders:send
+```
+
+Services locaux : front `localhost:5173`, API `localhost:8000`, documentation
+OpenAPI `localhost:8000/api/docs`, Mailpit `localhost:8025`.
+
+## Architecture
+
+### Modèle de domaine
+
+```
+User ──< Animal ──< MedicalEvent ──< Reminder
+             │           ├──> MedicalType
+             │           └──> Protection
+             ├──< MedicalPlan ──> Protection
+             ├──< WeightRecord
+             └──> AnimalType, Breed
+```
+
+- `MedicalEvent` est une échéance ou un acte. `date` est la date prévue, `doneAt`
+  la date de réalisation.
+- `MedicalPlan` est une récurrence qui engendre des `MedicalEvent`.
+- `Protection` est un référentiel en lecture seule, alimenté par migration.
+- `ProtectionStatus` est une ressource calculée, sans table.
+- `Reminder` représente un envoi prévu (`scheduledAt`) ou effectué (`sentAt`).
+
+### Règles métier
+
+- Un plan a toujours exactement une occurrence ouverte.
+- La récurrence s'ancre sur la date de réalisation réelle, jamais sur la date de
+  saisie.
+- Une échéance à faire porte un rappel en attente à J-7 et J-1, envoyé à 8 h.
+- Une échéance faite n'a plus de rappel en attente. Un rappel déjà envoyé n'est
+  jamais modifié.
+- Les rappels en retard de plus de 2 jours ne sont plus envoyés.
+- `sentAt` s'écrit après l'envoi : un doublon est préférable à un rappel perdu.
+- Les jobs sont convergents : ils comparent l'état attendu à l'état réel et
+  doivent pouvoir être rejoués sans effet de bord.
+
+### Organisation backend
+
+- `src/Entity` : entités Doctrine et configuration `#[ApiResource]`.
+- `src/State` : processors et providers API Platform.
+- `src/Extension` : filtrage des collections par propriétaire.
+- `src/Service` : logique métier.
+- `src/Command` : points d'entrée CLI, sans logique métier.
+
+### Organisation frontend
+
+```
+app/src/
+├── components/ui/  Kit générique, sans notion métier
+├── features/       Un dossier par domaine métier
+├── hooks/          Hooks réutilisables (useApi, useMutation)
+├── layout/         Layout et routes protégées
+├── pages/          Une page par route
+├── context/        Contextes React
+├── styles/         CSS partagé
+└── api.js          Appels HTTP centralisés
+```
+
+- Une feature n'importe jamais depuis une autre feature. Le code commun remonte
+  dans `components/ui/`, `hooks/` ou `styles/`.
+- Importer avec l'alias `@/`, sauf pour un voisin direct.
+- Un composant par fichier en PascalCase, avec son CSS Module à côté.
+
+## Consignes de développement
+
+- Faire de petits changements ciblés, cohérents avec le code existant.
+- Lancer les tests et le lint concernés avant de considérer une tâche terminée.
+- Tester la logique métier en injectant l'instant courant plutôt qu'en appelant
+  l'horloge système dans les services.
+- Toute modification de schéma passe par une migration Doctrine.
+- Après un changement de propriété ou de `#[Groups]`, lancer `cache:clear` :
+  API Platform met en cache la forme des ressources.
+- Définir un `denormalizationContext` explicite sur toute ressource écrivable.
+- Les champs système (`owner`, `createdBy`, curseurs) sont remplis côté serveur.
+- Formater les dates de formulaire en heure locale : `toISOString()` passe en UTC
+  et peut décaler le jour.
+
+## Sécurité
+
+- Chaque ressource est cloisonnée par propriétaire : `security` sur les items,
+  extension Doctrine sur les collections. Un provider personnalisé doit faire ce
+  contrôle lui-même.
+- Ne jamais versionner de secret. `api/.env` ne contient que des valeurs vides ou
+  de développement, les vraies valeurs vont dans `.env.local` ou l'environnement.
+- Ne jamais exposer de mot de passe ni de donnée sensible dans une réponse API.
+- Le token JWT reste en cookie `httpOnly`, jamais en `localStorage`.
+
+## Outillage IA
+
+Le projet utilise la marketplace de plugins Claude Code
+[ai-dev-flow](https://github.com/anthovallet/ai-dev-flow), déclarée dans
+`.claude/settings.json` (profils `symfony` et `js`).
+
+- `guard-shell`, `guard-files`, `secrets-scan` : bloquent les commandes
+  destructrices, l'accès aux fichiers de secrets et les commits contenant un secret.
+- `git-flow` : impose les conventions Git ci-dessous.
+- `review` : boucle de relecture par agents, obligatoire avant une PR non brouillon.
+- `token-saver` : limite les lectures et sorties volumineuses.
+- `lang-php`, `lang-symfony`, `lang-js` : lint et formatage après chaque édition,
+  relecteurs spécialisés.
+
+Les hooks s'exécutent avec Node sur la machine hôte. Les outils PHP et JS passent
+par les conteneurs Docker, configurés dans `api/.claude/ai-dev-flow.json` et
+`app/.claude/ai-dev-flow.json`.
+
+### Installation des plugins
+
+`.claude/settings.json` active les plugins mais ne les télécharge pas : un plugin
+exécute du code sur la machine, son installation demande donc un accord local.
+
+1. Installer sur la machine hôte Node 16 ou plus (dans `/usr/bin`, pas via `nvm`),
+   le CLI GitHub `gh` authentifié, et rendre `docker` accessible depuis le terminal.
+2. Ouvrir le projet dans Claude Code et accepter la confiance du dossier : la
+   marketplace est clonée automatiquement.
+3. Copier le bloc `enabledPlugins` de `.claude/settings.json` dans
+   `.claude/settings.local.json`, qui n'est pas versionné.
+4. Recharger la session, puis vérifier dans `/plugins` que les 9 plugins sont actifs.
+
+## Git
+
+Les règles sont imposées par le plugin `git-flow`.
+
+- `master` est la branche principale, `dev` la branche d'intégration. Aucun
+  commit ni push direct sur `dev`, `main` ou `master`.
+- Branches : `<type>/<login-github>/<slug>`, par exemple
+  `feature/anthovallet/export-pdf`. Types : `feature`, `fix`, `hotfix`,
+  `upgrade`, `clean`, `update`, `doc`.
+- Commits et titres de PR en français, avec un gitmoji Unicode :
+  `✨ (rappels) Ajoute le digest e-mail`, 72 caractères maximum.
+- Créer une PR uniquement avec `/git-flow:pr`, après validation de `/review:review`.
+  Les PR partent de `dev` et y reviennent.
+
+## Feuille de route
+
+### Livré
+
+- [x] Socle Docker, API REST et client React
+- [x] Authentification JWT et cloisonnement des données
+- [x] Gestion et création des animaux
+- [x] Carnet médical : création, édition, suppression, retards
+- [x] Soins récurrents
+- [x] Rappels planifiés et digest e-mail
+- [x] Référentiel de protections et statut par animal
+- [x] Saisie de visite
+
+### En cours : fiabilisation
+
+- [ ] Déconnexion côté front
+- [ ] Édition et suppression d'un animal
+- [ ] Validation serveur avec `#[Assert]`
+- [ ] Étendre les tests au-delà de `ReminderScheduler`
+- [ ] Corriger les erreurs ESLint restantes
+- [ ] Réduire les réponses de `animal_types` et `breeds` avec des groupes dédiés
+- [ ] Trancher l'unité de `WeightRecord.weight`, puis afficher la courbe de poids
+- [ ] Mettre à jour le README
+
+### Mise en production
+
+- [ ] CI GitHub Actions : tests, lint, build
+- [ ] Images Docker de production
+- [ ] Choix de l'hébergement et déploiement continu
+- [ ] HTTPS, secrets et cookies sécurisés
+- [ ] Planification des commandes, avec protection contre le chevauchement
+- [ ] Fournisseur SMTP de production
+- [ ] Sauvegardes MySQL, logs et supervision
+
+### Fonctionnalités à venir
+
+- [ ] Notifications push
+- [ ] Export PDF du carnet de santé
+- [ ] Partage temporaire d'une fiche animal
+- [ ] QR code pour l'onboarding en cabinet
+- [ ] PWA ou application Capacitor
