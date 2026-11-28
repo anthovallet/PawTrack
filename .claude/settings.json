@@ -1,0 +1,21 @@
+{
+  "extraKnownMarketplaces": {
+    "ai-dev-flow": {
+      "source": {
+        "source": "github",
+        "repo": "anthovallet/ai-dev-flow"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "guard-shell@ai-dev-flow": true,
+    "guard-files@ai-dev-flow": true,
+    "secrets-scan@ai-dev-flow": true,
+    "git-flow@ai-dev-flow": true,
+    "review@ai-dev-flow": true,
+    "token-saver@ai-dev-flow": true,
+    "lang-php@ai-dev-flow": true,
+    "lang-symfony@ai-dev-flow": true,
+    "lang-js@ai-dev-flow": true
+  }
+}

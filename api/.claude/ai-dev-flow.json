@@ -1,0 +1,3 @@
+{
+  "php": "docker compose -f ../docker-compose.yml exec -T php php"
+}

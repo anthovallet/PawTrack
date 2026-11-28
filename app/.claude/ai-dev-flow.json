@@ -1,0 +1,3 @@
+{
+  "node": "docker compose -f ../docker-compose.yml exec -T node node"
+}
