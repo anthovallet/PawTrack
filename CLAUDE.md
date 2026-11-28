@@ -131,8 +131,9 @@ app/src/
 - Chaque ressource est cloisonnée par propriétaire : `security` sur les items,
   extension Doctrine sur les collections. Un provider personnalisé doit faire ce
   contrôle lui-même.
-- Ne jamais versionner de secret. `api/.env` ne contient que des valeurs vides ou
-  de développement, les vraies valeurs vont dans `.env.local` ou l'environnement.
+- Ne jamais versionner de secret. Les fichiers versionnés `api/.env`,
+  `api/.env.test` et `app/.env` ne doivent contenir que des valeurs vides ou de
+  développement, les vraies valeurs vont dans `.env.local` ou l'environnement.
 - Ne jamais exposer de mot de passe ni de donnée sensible dans une réponse API.
 - Le token JWT reste en cookie `httpOnly`, jamais en `localStorage`.
 
@@ -193,15 +194,16 @@ Les règles sont imposées par le plugin `git-flow`.
 - [x] Rappels planifiés et digest e-mail
 - [x] Référentiel de protections et statut par animal
 - [x] Saisie de visite
+- [x] Tests des services `MedicalPlanRunner`, `ReminderScheduler` et `ReminderSender`
+- [x] Réponses de `animal_types` et `breeds` réduites (groupe `ref:read`)
 
 ### En cours : fiabilisation
 
 - [ ] Déconnexion côté front
 - [ ] Édition et suppression d'un animal
 - [ ] Validation serveur avec `#[Assert]`
-- [ ] Étendre les tests au-delà de `ReminderScheduler`
+- [ ] Étendre les tests aux providers, processors et extensions
 - [ ] Corriger les erreurs ESLint restantes
-- [ ] Réduire les réponses de `animal_types` et `breeds` avec des groupes dédiés
 - [ ] Trancher l'unité de `WeightRecord.weight`, puis afficher la courbe de poids
 - [ ] Mettre à jour le README
 
