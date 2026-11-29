@@ -11,6 +11,7 @@ import {
   faTrash,
   faTriangleExclamation,
   faCircleCheck,
+  faRightFromBracket,
 } from '@fortawesome/free-solid-svg-icons'
 
 // FontAwesome injecte sa feuille de style au runtime par défaut, ce qui provoque
@@ -31,6 +32,7 @@ const ICONS = {
   delete: faTrash,
   warning: faTriangleExclamation,
   visit: faCircleCheck,
+  logout: faRightFromBracket,
 }
 
 /**

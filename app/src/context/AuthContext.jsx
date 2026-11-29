@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react'
-import { apiGet } from '@/api'
+import { apiGet, apiPost } from '@/api'
 
 const AuthContext = createContext(null)
 
@@ -20,8 +20,17 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false))
   }, [])
 
+  /**
+   * Le cookie d'abord, l'état ensuite : si l'appel échoue, l'exception remonte
+   * et `user` reste en place, car l'utilisateur est toujours connecté.
+   */
+  async function logout() {
+    await apiPost('/api/auth/logout')
+    setUser(null)
+  }
+
   return (
-    <AuthContext.Provider value={{ user, setUser, loading }}>
+    <AuthContext.Provider value={{ user, setUser, loading, logout }}>
       {children}
     </AuthContext.Provider>
   )
