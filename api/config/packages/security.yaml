@@ -17,8 +17,10 @@ security:
             pattern: ^/(_profiler|_wdt|assets|build)/
             security: false
 
-        login:
-            pattern: ^/api/auth/login
+        # Sans `jwt` : un token expiré ne doit empêcher ni de se reconnecter, ni
+        # de se déconnecter. Le firewall `main` répondrait 401 dans les deux cas.
+        auth:
+            pattern: ^/api/auth/(login|logout)$
             stateless: true
             json_login:
                 check_path: /api/auth/login
@@ -32,7 +34,7 @@ security:
             jwt: ~
 
     access_control:
-        - { path: ^/api/auth/login, roles: PUBLIC_ACCESS }
+        - { path: ^/api/auth/(login|logout)$, roles: PUBLIC_ACCESS }
         - { path: ^/api/users$, roles: PUBLIC_ACCESS, methods: [POST] }
         - { path: ^/api/docs, roles: PUBLIC_ACCESS }
         - { path: ^/api/contexts, roles: PUBLIC_ACCESS }

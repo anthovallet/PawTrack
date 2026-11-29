@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import Card from '@/components/ui/Card'
 import AsyncSection from '@/components/ui/AsyncSection'
+import LogoutButton from '@/features/auth/LogoutButton'
 import AnimalList from '@/features/animals/AnimalList'
 import MedicalEventList from '@/features/medical/MedicalEventList'
 import Icon from '@/components/ui/Icon'
@@ -22,6 +23,7 @@ function Dashboard() {
     <section className={styles.dashboard}>
       <header className={styles.header}>
         <h1>Tableau de bord</h1>
+        <LogoutButton />
       </header>
 
       <div className={styles.grid}>
