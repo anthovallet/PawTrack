@@ -187,25 +187,43 @@ Les règles sont imposées par le plugin `git-flow`.
 ### Livré
 
 - [x] Socle Docker, API REST et client React
-- [x] Authentification JWT et cloisonnement des données
-- [x] Gestion et création des animaux
-- [x] Carnet médical : création, édition, suppression, retards
-- [x] Soins récurrents
-- [x] Rappels planifiés et digest e-mail
-- [x] Référentiel de protections et statut par animal
-- [x] Saisie de visite
-- [x] Tests des services `MedicalPlanRunner`, `ReminderScheduler` et `ReminderSender`
-- [x] Réponses de `animal_types` et `breeds` réduites (groupe `ref:read`)
+- [x] Authentification JWT en cookie et filtrage des données par propriétaire
+- [x] Animaux : liste, création, fiche
+- [x] Carnet médical : création, édition, suppression (#2), retards
+- [x] Soins récurrents : création et génération des échéances (#3)
+- [x] Rappels planifiés (#4) et digest e-mail (#5)
+- [x] Référentiel de protections, statut par animal et saisie de visite (#6)
+- [x] Réponses de `animal_types` et `breeds` réduites (#6)
+- [x] Tests de `MedicalPlanRunner`, `ReminderScheduler` et `ReminderSender` (#7, #8)
+- [x] Contexte Claude Code et marketplace `ai-dev-flow` (#9)
+- [x] Déconnexion
 
 ### En cours : fiabilisation
 
-- [ ] Déconnexion côté front
-- [ ] Édition et suppression d'un animal
+API
+
+- [ ] Renforcer les contrôles d'écriture de l'API
 - [ ] Validation serveur avec `#[Assert]`
-- [ ] Étendre les tests aux providers, processors et extensions
-- [ ] Corriger les erreurs ESLint restantes
-- [ ] Trancher l'unité de `WeightRecord.weight`, puis afficher la courbe de poids
-- [ ] Mettre à jour le README
+- [ ] Tests des providers, processors et extensions
+- [ ] Trancher l'unité de `WeightRecord.weight` (`int` aujourd'hui)
+
+Frontend
+
+- [ ] Barre d'en-tête : logo PawTrack à gauche, menu déroulant au nom du profil à
+      droite avec « Mon profil », « Sombre ou clair » et « Déconnexion » (le bouton
+      du dashboard y déménage)
+- [ ] Inscription (`POST /api/users` existe, pas la page)
+- [ ] Édition et suppression d'un animal
+- [ ] Édition et suppression d'un soin récurrent
+- [ ] Courbe de poids
+- [ ] Factoriser le formatage des dates, dupliqué dans plusieurs composants
+- [ ] Corriger les 4 erreurs ESLint : `Layout`, `useApi`, `AuthContext`, `vite.config.js`
+- [ ] Supprimer le code mort : `App.css`, `src/assets/`, `public/icons.svg`
+
+Dépôt
+
+- [ ] Mettre à jour le README : les rappels y sont encore « prévus »
+- [ ] Publier `dev` sur `master`, resté au commit initial
 
 ### Mise en production
 
