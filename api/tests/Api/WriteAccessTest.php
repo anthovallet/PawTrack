@@ -1,0 +1,244 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Api;
+
+use App\Entity\Animal;
+use App\Entity\AnimalType;
+use App\Entity\MedicalPlan;
+use App\Entity\MedicalType;
+use App\Entity\User;
+use App\Entity\WeightRecord;
+use App\Kernel;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+
+/**
+ * Un utilisateur ne doit rien pouvoir écrire dans les données d'un autre.
+ *
+ * Chaque test tourne dans une transaction annulée à la fin : rien ne reste en
+ * base. Alice est l'utilisatrice connectée, Bob celui qu'elle ne doit pas atteindre.
+ */
+class WriteAccessTest extends WebTestCase
+{
+    private KernelBrowser $client;
+    private string $password;
+    private Animal $aliceAnimal;
+    private Animal $bobAnimal;
+
+    protected static function getKernelClass(): string
+    {
+        return Kernel::class;
+    }
+
+    protected function setUp(): void
+    {
+        $this->password = bin2hex(random_bytes(16));
+        $this->client = static::createClient();
+        // Sans ça, le noyau redémarrerait entre deux requêtes, avec une nouvelle
+        // connexion qui ne verrait pas la transaction en cours.
+        $this->client->disableReboot();
+        $this->em()->getConnection()->beginTransaction();
+
+        $this->aliceAnimal = $this->makeAnimal($this->makeUser('alice@example.com'), 'Vangogh');
+        $this->bobAnimal = $this->makeAnimal($this->makeUser('bob@example.com'), 'Monet');
+        $this->em()->flush();
+    }
+
+    protected function tearDown(): void
+    {
+        $connection = $this->em()->getConnection();
+        if ($connection->isTransactionActive()) {
+            $connection->rollBack();
+        }
+
+        parent::tearDown();
+    }
+
+    public function testOwnerCanEditHisAnimal(): void
+    {
+        $this->request('PATCH', "/api/animals/{$this->aliceAnimal->getId()}", ['name' => 'Rembrandt']);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('Rembrandt', $this->reload($this->aliceAnimal)->getName());
+    }
+
+    public function testOwnerIsSetByServerOnCreation(): void
+    {
+        $this->request('POST', '/api/animals', [
+            'name' => 'Degas',
+            'gender' => 'M',
+            'birthdate' => '2024-01-01',
+            'animalType' => '/api/animal_types/'.$this->aliceAnimal->getAnimalType()->getId(),
+            'owner' => '/api/users/'.$this->bobAnimal->getOwner()->getId(),
+        ]);
+
+        self::assertResponseStatusCodeSame(201);
+        $animal = $this->em()->getRepository(Animal::class)->findOneBy(['name' => 'Degas']);
+        self::assertSame('alice@example.com', $animal->getOwner()->getEmail());
+    }
+
+    public function testAnimalCannotBeGivenToAnotherUser(): void
+    {
+        $this->request('PATCH', "/api/animals/{$this->aliceAnimal->getId()}", [
+            'owner' => '/api/users/'.$this->bobAnimal->getOwner()->getId(),
+        ]);
+
+        self::assertSame('alice@example.com', $this->reload($this->aliceAnimal)->getOwner()->getEmail());
+    }
+
+    public function testAnimalCannotBeReplaced(): void
+    {
+        $this->request('PUT', "/api/animals/{$this->aliceAnimal->getId()}", ['name' => 'Rembrandt']);
+
+        self::assertResponseStatusCodeSame(405);
+    }
+
+    public function testPlanCannotBeMovedToAnotherUsersAnimal(): void
+    {
+        $plan = $this->makePlan($this->aliceAnimal);
+
+        $this->request('PATCH', "/api/medical_plans/{$plan->getId()}", ['animal' => $this->iri($this->bobAnimal)]);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame('Vangogh', $this->reload($plan)->getAnimal()->getName());
+    }
+
+    public function testOwnerCanEditHisPlan(): void
+    {
+        $plan = $this->makePlan($this->aliceAnimal);
+
+        $this->request('PATCH', "/api/medical_plans/{$plan->getId()}", ['name' => 'Vermifuge']);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('Vermifuge', $this->reload($plan)->getName());
+    }
+
+    public function testPlanCannotBeReplaced(): void
+    {
+        $plan = $this->makePlan($this->aliceAnimal);
+
+        $this->request('PUT', "/api/medical_plans/{$plan->getId()}", ['name' => 'Vermifuge']);
+
+        self::assertResponseStatusCodeSame(405);
+    }
+
+    public function testOwnerCanRecordWeight(): void
+    {
+        $this->request('POST', '/api/weight_records', $this->weightPayload($this->aliceAnimal));
+
+        self::assertResponseStatusCodeSame(201);
+    }
+
+    public function testWeightCannotBeRecordedOnAnotherUsersAnimal(): void
+    {
+        $this->request('POST', '/api/weight_records', $this->weightPayload($this->bobAnimal));
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testWeightCannotBeMovedToAnotherUsersAnimal(): void
+    {
+        foreach (['PATCH', 'PUT'] as $method) {
+            $record = $this->makeWeight($this->aliceAnimal);
+
+            $this->request($method, "/api/weight_records/{$record->getId()}", $this->weightPayload($this->bobAnimal));
+
+            self::assertResponseStatusCodeSame(403, $method);
+            self::assertSame('Vangogh', $this->reload($record)->getAnimal()->getName(), $method);
+        }
+    }
+
+    private function request(string $method, string $uri, array $body): void
+    {
+        $this->client->request($method, $uri, server: [
+            'PHP_AUTH_USER' => 'alice@example.com',
+            'PHP_AUTH_PW' => $this->password,
+            'HTTP_ACCEPT' => 'application/json',
+            'CONTENT_TYPE' => 'PATCH' === $method ? 'application/merge-patch+json' : 'application/json',
+        ], content: json_encode($body, \JSON_THROW_ON_ERROR));
+    }
+
+    private function em(): EntityManagerInterface
+    {
+        return static::getContainer()->get('doctrine')->getManager();
+    }
+
+    /**
+     * Relit l'entité en base : celle du test garde son état d'avant la requête.
+     *
+     * @template T of object
+     *
+     * @param T $entity
+     *
+     * @return T
+     */
+    private function reload(object $entity): object
+    {
+        $this->em()->clear();
+
+        return $this->em()->find($entity::class, $entity->getId());
+    }
+
+    private function iri(Animal $animal): string
+    {
+        return '/api/animals/'.$animal->getId();
+    }
+
+    private function weightPayload(Animal $animal): array
+    {
+        return ['weight' => 12, 'recordedAt' => '2026-11-01', 'animal' => $this->iri($animal)];
+    }
+
+    private function makeUser(string $email): User
+    {
+        $user = (new User())->setEmail($email);
+        $user->setPassword(static::getContainer()->get(UserPasswordHasherInterface::class)->hashPassword($user, $this->password));
+        $this->em()->persist($user);
+
+        return $user;
+    }
+
+    private function makeAnimal(User $owner, string $name): Animal
+    {
+        $animal = (new Animal())
+            ->setName($name)
+            ->setGender('M')
+            ->setBirthdate(new \DateTime('2020-01-01'))
+            ->setAnimalType($this->em()->getRepository(AnimalType::class)->findOneBy([]))
+            ->setOwner($owner);
+        $this->em()->persist($animal);
+
+        return $animal;
+    }
+
+    private function makePlan(Animal $animal): MedicalPlan
+    {
+        $plan = (new MedicalPlan())
+            ->setName('Antiparasitaire')
+            ->setAnimal($this->em()->find(Animal::class, $animal->getId()))
+            ->setMedicalType($this->em()->getRepository(MedicalType::class)->findOneBy([]))
+            ->setFrequency('month')
+            ->setFrequencyValue(3)
+            ->setStartsAt(new \DateTimeImmutable('2026-11-01'));
+        $this->em()->persist($plan);
+        $this->em()->flush();
+
+        return $plan;
+    }
+
+    private function makeWeight(Animal $animal): WeightRecord
+    {
+        $record = (new WeightRecord())
+            ->setWeight(10)
+            ->setRecordedAt(new \DateTimeImmutable('2026-10-01'))
+            ->setAnimal($this->em()->find(Animal::class, $animal->getId()));
+        $this->em()->persist($record);
+        $this->em()->flush();
+
+        return $record;
+    }
+}
