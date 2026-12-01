@@ -12,6 +12,7 @@ use App\Entity\User;
 use App\Entity\WeightRecord;
 use App\Kernel;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -152,6 +153,56 @@ class WriteAccessTest extends WebTestCase
         }
     }
 
+    /** Sans même toucher à `animal` : les données de Bob lui sont fermées. */
+    #[DataProvider('provideDirectWrites')]
+    public function testAnotherUsersDataCannotBeWritten(string $method, string $resource): void
+    {
+        [$uri, $entity, $payload] = match ($resource) {
+            'animal' => ['animals', $this->bobAnimal, ['name' => 'Piraté']],
+            'plan' => ['medical_plans', $this->makePlan($this->bobAnimal), ['name' => 'Piraté']],
+            'weight' => ['weight_records', $this->makeWeight($this->bobAnimal), $this->weightPayload($this->bobAnimal)],
+        };
+
+        $this->request($method, "/api/$uri/{$entity->getId()}", $payload);
+
+        self::assertResponseStatusCodeSame(403);
+
+        $reloaded = $this->reload($entity);
+        self::assertNotNull($reloaded);
+        if ($reloaded instanceof WeightRecord) {
+            self::assertSame(10, $reloaded->getWeight());
+        } else {
+            self::assertNotSame('Piraté', $reloaded->getName());
+        }
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function provideDirectWrites(): iterable
+    {
+        yield 'modifier un animal' => ['PATCH', 'animal'];
+        yield 'supprimer un animal' => ['DELETE', 'animal'];
+        yield 'modifier un plan' => ['PATCH', 'plan'];
+        yield 'supprimer un plan' => ['DELETE', 'plan'];
+        yield 'modifier un poids' => ['PATCH', 'weight'];
+        yield 'remplacer un poids' => ['PUT', 'weight'];
+        yield 'supprimer un poids' => ['DELETE', 'weight'];
+    }
+
+    public function testPlanCannotBeCreatedOnAnotherUsersAnimal(): void
+    {
+        $this->request('POST', '/api/medical_plans', [
+            'name' => 'Piraté',
+            'animal' => $this->iri($this->bobAnimal),
+            'medicalType' => '/api/medical_types/'.$this->em()->getRepository(MedicalType::class)->findOneBy([])->getId(),
+            'frequency' => 'month',
+            'frequencyValue' => 3,
+            'startsAt' => '2026-11-01',
+        ]);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertNull($this->em()->getRepository(MedicalPlan::class)->findOneBy(['name' => 'Piraté']));
+    }
+
     private function request(string $method, string $uri, array $body): void
     {
         $this->client->request($method, $uri, server: [
@@ -174,9 +225,9 @@ class WriteAccessTest extends WebTestCase
      *
      * @param T $entity
      *
-     * @return T
+     * @return T|null
      */
-    private function reload(object $entity): object
+    private function reload(object $entity): ?object
     {
         $this->em()->clear();
 
