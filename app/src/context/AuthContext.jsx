@@ -21,6 +21,28 @@ export function AuthProvider({ children }) {
   }, [])
 
   /**
+   * Pose le cookie JWT, puis charge l'utilisateur : le cookie étant httpOnly, seul
+   * /api/me dit à React qui est connecté.
+   */
+  async function login(email, password) {
+    try {
+      await apiPost('/api/auth/login', { username: email, password })
+    } catch (err) {
+      if (err.status === 401) {
+        throw new Error('Email ou mot de passe incorrect.', { cause: err })
+      }
+      throw err
+    }
+    setUser(await apiGet('/api/me'))
+  }
+
+  /** Crée le compte puis connecte directement, sans repasser par /login. */
+  async function register({ firstName, email, password }) {
+    await apiPost('/api/users', { firstName, email, plainPassword: password })
+    await login(email, password)
+  }
+
+  /**
    * Le cookie d'abord, l'état ensuite : si l'appel échoue, l'exception remonte
    * et `user` reste en place, car l'utilisateur est toujours connecté.
    */
@@ -30,7 +52,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, setUser, loading, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   )

@@ -1,0 +1,18 @@
+.userMenu {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Un email long ne doit pas pousser le logo hors de l'écran. */
+.name {
+  max-width: 18ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.error {
+  font-size: 0.85rem;
+  color: var(--danger);
+}

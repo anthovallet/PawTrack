@@ -13,15 +13,20 @@ const BASE_URL = import.meta.env.VITE_API_URL
 async function handleResponse(response) {
   // fetch ne rejette pas sur 4xx/5xx : le statut doit être vérifié manuellement.
   if (!response.ok) {
-    let message = `Erreur ${response.status}`
+    let data = null
     try {
-      const data = await response.json()
-      // 'message' côté Lexik (auth), 'detail' côté API Platform.
-      message = data.message || data.detail || message
+      data = await response.json()
     } catch {
       // Réponse sans corps JSON : on conserve le message générique.
     }
-    throw new Error(message)
+
+    // 'message' côté Lexik (auth), 'detail' côté API Platform.
+    const error = new Error(data?.message || data?.detail || `Erreur ${response.status}`)
+    // Le statut permet de distinguer « identifiants refusés » (401) d'une panne,
+    // les violations d'afficher chaque erreur de validation sous son champ (422).
+    error.status = response.status
+    error.violations = data?.violations ?? []
+    throw error
   }
 
   if (response.status === 204) return null

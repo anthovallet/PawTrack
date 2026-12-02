@@ -1,0 +1,83 @@
+/* Le menu se positionne par rapport à ce conteneur. */
+.dropdown {
+  position: relative;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--text-h);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+.trigger:hover {
+  border-color: var(--accent);
+}
+.trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.chevron {
+  display: inline-flex;
+  font-size: 0.75em;
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
+}
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+/* Aligné sur le bord droit du bouton, juste en dessous. */
+.menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 100;
+  min-width: 200px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-hover);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  color: var(--text-h);
+  background: none;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.item:hover,
+.item:focus-visible {
+  background: var(--accent-soft);
+  outline: none;
+}
+.item:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.itemIcon {
+  display: inline-flex;
+  width: 18px;
+  justify-content: center;
+  color: var(--accent);
+}

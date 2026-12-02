@@ -12,6 +12,15 @@ import {
   faTriangleExclamation,
   faCircleCheck,
   faRightFromBracket,
+  faRightToBracket,
+  faUserPlus,
+  faCircleUser,
+  faChevronDown,
+  faMoon,
+  faSun,
+  faBell,
+  faBookMedical,
+  faShieldHeart,
 } from '@fortawesome/free-solid-svg-icons'
 
 // FontAwesome injecte sa feuille de style au runtime par défaut, ce qui provoque
@@ -33,6 +42,15 @@ const ICONS = {
   warning: faTriangleExclamation,
   visit: faCircleCheck,
   logout: faRightFromBracket,
+  login: faRightToBracket,
+  register: faUserPlus,
+  user: faCircleUser,
+  chevronDown: faChevronDown,
+  dark: faMoon,
+  light: faSun,
+  reminder: faBell,
+  record: faBookMedical,
+  protection: faShieldHeart,
 }
 
 /**
