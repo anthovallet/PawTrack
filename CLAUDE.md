@@ -39,6 +39,10 @@ docker compose exec php php bin/console doctrine:migrations:migrate
 docker compose exec php php bin/console cache:clear
 docker compose exec php php bin/phpunit
 
+# Base de test, une seule fois (DATABASE_URL dans api/.env.test.local)
+docker compose exec mysql mysql -uroot -p -e "CREATE DATABASE pawtrack_test; GRANT ALL ON pawtrack_test.* TO 'pawtrack'@'%';"
+docker compose exec php php bin/console doctrine:migrations:migrate --env=test
+
 # Frontend
 docker compose exec node npm run lint
 docker compose exec node npm run build
@@ -196,15 +200,16 @@ Les règles sont imposées par le plugin `git-flow`.
 - [x] Réponses de `animal_types` et `breeds` réduites (#6)
 - [x] Tests de `MedicalPlanRunner`, `ReminderScheduler` et `ReminderSender` (#7, #8)
 - [x] Contexte Claude Code et marketplace `ai-dev-flow` (#9)
-- [x] Déconnexion
+- [x] Déconnexion (#10)
+- [x] Contrôles d'écriture entre comptes sur l'API
 
 ### En cours : fiabilisation
 
 API
 
-- [ ] Renforcer les contrôles d'écriture de l'API
 - [ ] Validation serveur avec `#[Assert]`
-- [ ] Tests des providers, processors et extensions
+- [ ] Tests des providers, processors et extensions (écriture entre comptes couverte)
+- [ ] Vérifier `PUT` sur `MedicalEvent` et `User` : il remplace l'objet entier
 - [ ] Trancher l'unité de `WeightRecord.weight` (`int` aujourd'hui)
 
 Frontend
@@ -231,6 +236,7 @@ Dépôt
 - [ ] Images Docker de production
 - [ ] Choix de l'hébergement et déploiement continu
 - [ ] HTTPS, secrets et cookies sécurisés
+- [ ] Fermer `/api/docs` au public
 - [ ] Planification des commandes, avec protection contre le chevauchement
 - [ ] Fournisseur SMTP de production
 - [ ] Sauvegardes MySQL, logs et supervision

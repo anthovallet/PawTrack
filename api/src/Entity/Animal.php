@@ -11,7 +11,6 @@ use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Post;
-use ApiPlatform\Metadata\Put;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Delete;
 use App\State\AnimalProcessor;
@@ -20,11 +19,15 @@ use Symfony\Component\Serializer\Attribute\Groups;
 #[ORM\Entity(repositoryClass: AnimalRepository::class)]
 #[ApiResource(
     normalizationContext: ['groups' => ['animal:read']],
+    // `owner` n'est volontairement pas dans ce groupe : écrivable, il permettrait
+    // de donner son animal à un autre compte.
+    denormalizationContext: ['groups' => ['animal:write']],
+    // Pas de PUT : il remplace l'objet entier, donc vide les champs non
+    // écrivables comme `owner`. PATCH couvre le besoin.
     operations: [
         new GetCollection(),
         new Get(security: "object.getOwner() == user or is_granted('ROLE_ADMIN')"),
         new Post(processor: AnimalProcessor::class),
-        new Put(security: "object.getOwner() == user or is_granted('ROLE_ADMIN')"),
         new Patch(security: "object.getOwner() == user or is_granted('ROLE_ADMIN')"),
         new Delete(security: "object.getOwner() == user or is_granted('ROLE_ADMIN')"),
     ]
@@ -40,27 +43,28 @@ class Animal
 
     // Également lu lorsqu'un Animal est embarqué dans un MedicalEvent.
     #[ORM\Column(length: 255)]
-    #[Groups(['animal:read', 'event:read'])]
+    #[Groups(['animal:read', 'animal:write', 'event:read'])]
     private ?string $name = null;
 
     #[ORM\ManyToOne(inversedBy: 'animals')]
     #[ORM\JoinColumn(nullable: false)]
-    #[Groups(['animal:read'])]
+    #[Groups(['animal:read', 'animal:write'])]
     private ?AnimalType $animalType = null;
 
     #[ORM\Column(type: Types::DATE_MUTABLE)]
-    #[Groups(['animal:read'])]
+    #[Groups(['animal:read', 'animal:write'])]
     private ?\DateTime $birthdate = null;
 
     #[ORM\Column(length: 1)]
-    #[Groups(['animal:read'])]
+    #[Groups(['animal:read', 'animal:write'])]
     private ?string $gender = null;
 
     #[ORM\ManyToOne(inversedBy: 'animals')]
-    #[Groups(['animal:read'])]
+    #[Groups(['animal:read', 'animal:write'])]
     private ?Breed $breed = null;
 
     #[ORM\Column(length: 255, nullable: true)]
+    #[Groups(['animal:write'])]
     private ?string $photo = null;
 
     #[ORM\ManyToOne(inversedBy: 'animals')]

@@ -8,7 +8,6 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
-use ApiPlatform\Metadata\Put;
 use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
 use ApiPlatform\Metadata\ApiFilter;
 use App\Repository\MedicalPlanRepository;
@@ -34,8 +33,16 @@ use Symfony\Component\Serializer\Attribute\Groups;
             securityPostDenormalize: "object.getAnimal().getOwner() == user",
             processor: MedicalPlanProcessor::class,
         ),
-        new Put(security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')"),
-        new Patch(security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')"),
+        // Pas de PUT : il remplace l'objet entier, donc remettrait à zéro le curseur
+        // système `lastExecutedAt`. PATCH couvre le besoin.
+        //
+        // `animal` étant modifiable, les deux contrôles sont nécessaires :
+        // `security` vérifie qu'on possède le plan d'origine,
+        // `securityPostDenormalize` qu'on possède aussi l'animal de destination.
+        new Patch(
+            security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
+            securityPostDenormalize: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
+        ),
         new Delete(security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')"),
     ]
 )]

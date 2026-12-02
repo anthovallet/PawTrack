@@ -11,15 +11,29 @@ use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
 use App\Repository\WeightRecordRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Attribute\Groups;
 
 #[ORM\Entity(repositoryClass: WeightRecordRepository::class)]
 #[ApiResource(
+    denormalizationContext: ['groups' => ['weight:write']],
     operations: [
         new GetCollection(),
         new Get(security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')"),
-        new Post(security: "is_granted('ROLE_USER') and object.getAnimal().getOwner() == user"),
-        new Put(security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')"),
-        new Patch(security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')"),
+        // `security` s'évalue avant dénormalisation, quand l'objet n'existe pas
+        // encore : le contrôle de propriété passe par securityPostDenormalize.
+        new Post(
+            security: "is_granted('ROLE_USER')",
+            securityPostDenormalize: "object.getAnimal().getOwner() == user",
+        ),
+        // `animal` étant modifiable, on vérifie l'animal d'origine puis celui de destination.
+        new Put(
+            security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
+            securityPostDenormalize: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
+        ),
+        new Patch(
+            security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
+            securityPostDenormalize: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
+        ),
         new Delete(security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')"),
     ]
 )]
@@ -31,13 +45,16 @@ class WeightRecord
     private ?int $id = null;
 
     #[ORM\Column]
+    #[Groups(['weight:write'])]
     private ?int $weight = null;
 
     #[ORM\Column]
+    #[Groups(['weight:write'])]
     private ?\DateTimeImmutable $recordedAt = null;
 
     #[ORM\ManyToOne(inversedBy: 'weightRecords')]
     #[ORM\JoinColumn(nullable: false)]
+    #[Groups(['weight:write'])]
     private ?Animal $animal = null;
 
     public function getId(): ?int
