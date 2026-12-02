@@ -8,7 +8,7 @@ import styles from './Dropdown.module.css'
  */
 function DropdownItem({ icon, children, ...props }) {
   return (
-    <button type="button" role="menuitem" className={styles.item} {...props}>
+    <button type="button" className={styles.item} {...props}>
       {icon && <span className={styles.itemIcon}>{icon}</span>}
       {children}
     </button>

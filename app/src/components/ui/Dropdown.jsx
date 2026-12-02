@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import Icon from './Icon'
 import styles from './Dropdown.module.css'
 
@@ -7,6 +7,9 @@ import styles from './Dropdown.module.css'
  *
  * Il se ferme au clic sur une action, au clic à l'extérieur et sur Échap.
  *
+ * Motif « bouton qui déplie un panneau » (aria-expanded) plutôt que role="menu" :
+ * ce dernier promet une navigation aux flèches que ce composant ne fournit pas.
+ *
  * @param {{label: React.ReactNode, children: React.ReactNode}} props
  */
 function Dropdown({ label, children }) {
@@ -14,6 +17,16 @@ function Dropdown({ label, children }) {
   // Une ref donne accès à l'élément DOM, sans provoquer de rendu : ici pour
   // savoir si un clic a eu lieu dedans ou dehors.
   const rootRef = useRef(null)
+  const triggerRef = useRef(null)
+  // Identifiant unique et stable, qui relie le bouton à son panneau.
+  const panelId = useId()
+
+  // Au clavier, fermer le panneau ne doit pas perdre la position : le focus
+  // revient sur le bouton.
+  function closeAndRefocus() {
+    setOpen(false)
+    triggerRef.current?.focus()
+  }
 
   // Effet : on s'abonne à des événements du document, donc hors de React.
   // Seulement quand le menu est ouvert, et on se désabonne en le refermant.
@@ -24,7 +37,7 @@ function Dropdown({ label, children }) {
       if (!rootRef.current.contains(event.target)) setOpen(false)
     }
     function closeOnEscape(event) {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key === 'Escape') closeAndRefocus()
     }
 
     document.addEventListener('pointerdown', closeOnOutsideClick)
@@ -39,10 +52,11 @@ function Dropdown({ label, children }) {
   return (
     <div className={styles.dropdown} ref={rootRef}>
       <button
+        ref={triggerRef}
         type="button"
         className={styles.trigger}
-        aria-haspopup="menu"
         aria-expanded={open}
+        aria-controls={panelId}
         onClick={() => setOpen((isOpen) => !isOpen)}
       >
         {label}
@@ -54,7 +68,7 @@ function Dropdown({ label, children }) {
       {/* Le clic sur une action remonte jusqu'ici (bubbling) : le menu se ferme
           après que l'action a reçu le sien. */}
       {open && (
-        <div role="menu" className={styles.menu} onClick={() => setOpen(false)}>
+        <div id={panelId} className={styles.menu} onClick={closeAndRefocus}>
           {children}
         </div>
       )}

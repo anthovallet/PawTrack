@@ -39,7 +39,14 @@ export function AuthProvider({ children }) {
   /** Crée le compte puis connecte directement, sans repasser par /login. */
   async function register({ firstName, email, password }) {
     await apiPost('/api/users', { firstName, email, plainPassword: password })
-    await login(email, password)
+
+    try {
+      await login(email, password)
+    } catch (err) {
+      // Le compte existe déjà : réessayer l'inscription donnerait « email déjà
+      // utilisé ». On l'oriente vers la connexion.
+      throw new Error('Votre compte est créé, mais la connexion a échoué. Connectez-vous.', { cause: err })
+    }
   }
 
   /**
