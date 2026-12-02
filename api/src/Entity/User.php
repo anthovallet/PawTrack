@@ -54,12 +54,16 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[Groups(['user:read', 'user:write'])]
     #[Assert\NotBlank(message: "L'email est requis.")]
     #[Assert\Email(message: "Cet email n'est pas valide.")]
+    // Même limite que la colonne : au-delà, l'INSERT échouerait en 500.
+    #[Assert\Length(max: 180)]
     private ?string $email = null;
 
-    // Nullable : les comptes créés avant l'inscription n'en ont pas.
+    // Nullable : les comptes créés avant l'inscription n'en ont pas. Il n'est donc
+    // exigé qu'à l'inscription ; ensuite, il peut rester absent mais pas devenir vide.
     #[ORM\Column(length: 100, nullable: true)]
     #[Groups(['user:read', 'user:write'])]
-    #[Assert\NotBlank(message: 'Le prénom est requis.')]
+    #[Assert\NotNull(message: 'Le prénom est requis.', groups: ['user:create'])]
+    #[Assert\NotBlank(message: 'Le prénom est requis.', allowNull: true, normalizer: 'trim')]
     #[Assert\Length(max: 100)]
     private ?string $firstName = null;
 
@@ -81,7 +85,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     // qui le hashe.
     #[Groups(['user:write'])]
     #[Assert\NotBlank(message: 'Le mot de passe est requis.', groups: ['user:create'])]
-    #[Assert\Length(min: 8, minMessage: 'Au moins {{ limit }} caractères.', groups: ['user:create'])]
+    // Sans groupe : la longueur vaut aussi pour un changement de mot de passe par
+    // PATCH. `max` évite l'erreur du hasher au-delà de 4096 caractères.
+    #[Assert\Length(min: 8, max: 4096, minMessage: 'Au moins {{ limit }} caractères.')]
     private ?string $plainPassword = null;
 
     /**
