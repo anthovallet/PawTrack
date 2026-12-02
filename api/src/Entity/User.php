@@ -14,19 +14,29 @@ use App\State\UserPasswordHasherProcessor;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\UniqueConstraint(name: 'UNIQ_IDENTIFIER_EMAIL', fields: ['email'])]
+// La contrainte SQL ci-dessus garantit l'unicité ; celle-ci la vérifie avant,
+// pour répondre 422 avec un message au lieu d'une erreur 500.
+#[UniqueEntity(fields: ['email'], message: 'Un compte existe déjà avec cet email.')]
 #[ApiResource(
     normalizationContext: ['groups' => ['user:read']],
     denormalizationContext: ['groups' => ['user:write']],
     operations: [
         new GetCollection(security: "is_granted('ROLE_ADMIN')"),
         new Get(security: "is_granted('ROLE_ADMIN') or object == user"),
-        new Post(processor: UserPasswordHasherProcessor::class),
+        // Le groupe `user:create` n'exige le mot de passe qu'à l'inscription :
+        // un PATCH du profil n'a pas à le renvoyer.
+        new Post(
+            processor: UserPasswordHasherProcessor::class,
+            validationContext: ['groups' => ['Default', 'user:create']],
+        ),
         new Put(security: "is_granted('ROLE_ADMIN') or object == user", processor: UserPasswordHasherProcessor::class),
         new Patch(security: "is_granted('ROLE_ADMIN') or object == user", processor: UserPasswordHasherProcessor::class),
         new Delete(security: "is_granted('ROLE_ADMIN')"),
@@ -42,7 +52,16 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     #[ORM\Column(length: 180)]
     #[Groups(['user:read', 'user:write'])]
+    #[Assert\NotBlank(message: "L'email est requis.")]
+    #[Assert\Email(message: "Cet email n'est pas valide.")]
     private ?string $email = null;
+
+    // Nullable : les comptes créés avant l'inscription n'en ont pas.
+    #[ORM\Column(length: 100, nullable: true)]
+    #[Groups(['user:read', 'user:write'])]
+    #[Assert\NotBlank(message: 'Le prénom est requis.')]
+    #[Assert\Length(max: 100)]
+    private ?string $firstName = null;
 
     /**
      * @var list<string> The user roles
@@ -61,6 +80,8 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     // Non persisté : transporte le mot de passe en clair jusqu'au processor
     // qui le hashe.
     #[Groups(['user:write'])]
+    #[Assert\NotBlank(message: 'Le mot de passe est requis.', groups: ['user:create'])]
+    #[Assert\Length(min: 8, minMessage: 'Au moins {{ limit }} caractères.', groups: ['user:create'])]
     private ?string $plainPassword = null;
 
     /**
@@ -95,6 +116,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setEmail(string $email): static
     {
         $this->email = $email;
+
+        return $this;
+    }
+
+    public function getFirstName(): ?string
+    {
+        return $this->firstName;
+    }
+
+    public function setFirstName(?string $firstName): static
+    {
+        $this->firstName = $firstName;
 
         return $this;
     }
