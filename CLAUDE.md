@@ -120,6 +120,7 @@ app/src/
 
 - Faire de petits changements ciblés, cohérents avec le code existant.
 - Lancer les tests et le lint concernés avant de considérer une tâche terminée.
+  La CI (`.github/workflows/ci.yml`) les relance sur chaque PR.
 - Tester la logique métier en injectant l'instant courant plutôt qu'en appelant
   l'horloge système dans les services.
 - Toute modification de schéma passe par une migration Doctrine.
@@ -203,7 +204,8 @@ Les règles sont imposées par le plugin `git-flow`.
 - [x] Déconnexion (#10)
 - [x] Contrôles d'écriture entre comptes sur l'API (#11)
 - [x] En-tête, page d'accueil, inscription et thème clair/sombre (#12)
-- [x] ESLint sans erreur
+- [x] ESLint sans erreur (#13)
+- [x] CI GitHub Actions : PHPUnit avec MySQL, ESLint et build à chaque PR
 
 ### En cours : fiabilisation
 
@@ -232,7 +234,6 @@ Dépôt
 
 ### Mise en production
 
-- [ ] CI GitHub Actions : tests, lint, build
 - [ ] Images Docker de production
 - [ ] Choix de l'hébergement et déploiement continu
 - [ ] HTTPS, secrets et cookies sécurisés
