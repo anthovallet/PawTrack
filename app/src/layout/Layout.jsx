@@ -14,14 +14,17 @@ function Layout() {
   const [dismissedKey, setDismissedKey] = useState(null)
 
   // État dérivé : le flash est lu dans la navigation courante, pas recopié
-  // dans un state par un effet.
+  // dans un state par un effet. Il disparaît donc à la navigation suivante, ce
+  // qui est voulu : un message concerne la page où il arrive.
   const flash = location.key !== dismissedKey ? location.state?.flash : null
 
   useEffect(() => {
     // Effet légitime, il touche l'historique du navigateur : le flash est retiré
     // pour qu'un rafraîchissement ou un retour arrière ne le réaffiche pas.
+    // Seul `usr` (le state de navigate) est vidé : React Router range aussi
+    // dans l'historique la clé et la position de l'entrée, qu'il faut garder.
     if (location.state?.flash) {
-      window.history.replaceState({}, '')
+      window.history.replaceState({ ...window.history.state, usr: null }, '')
     }
   }, [location])
 
