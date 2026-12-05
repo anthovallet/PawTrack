@@ -1,7 +1,6 @@
-import { createContext, useContext, useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { apiGet, apiPost } from '@/api'
-
-const AuthContext = createContext(null)
+import { AuthContext } from './AuthContext'
 
 /**
  * Expose l'état d'authentification à toute l'application.
@@ -9,7 +8,7 @@ const AuthContext = createContext(null)
  * Le JWT étant stocké dans un cookie httpOnly, il est invisible au JS : l'état
  * de connexion ne peut être déterminé qu'en interrogeant le back au démarrage.
  */
-export function AuthProvider({ children }) {
+function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
@@ -65,6 +64,4 @@ export function AuthProvider({ children }) {
   )
 }
 
-export function useAuth() {
-  return useContext(AuthContext)
-}
+export default AuthProvider

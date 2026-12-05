@@ -10,26 +10,25 @@ import { apiGet } from '@/api'
  * @returns {{data: object|null, loading: boolean, error: boolean, refetch: () => void}}
  */
 export function useApi(path) {
-  const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
   const [reloadIndex, setReloadIndex] = useState(0)
+  // Chaque résultat garde la clé de la requête qui l'a produit.
+  const [result, setResult] = useState({ key: null, data: null, error: false })
+
+  // Une requête = un chemin + un numéro de rechargement.
+  const requestKey = path ? `${path}#${reloadIndex}` : null
 
   useEffect(() => {
-    if (!path) return
+    if (!requestKey) return
 
     let ignore = false
-    setLoading(true)
-    setError(false)
 
     apiGet(path)
-      .then((result) => { if (!ignore) setData(result) })
-      .catch(() => { if (!ignore) setError(true) })
-      .finally(() => { if (!ignore) setLoading(false) })
+      .then((data) => { if (!ignore) setResult({ key: requestKey, data, error: false }) })
+      .catch(() => { if (!ignore) setResult({ key: requestKey, data: null, error: true }) })
 
     // Ignore la réponse d'une requête obsolète (changement de path, démontage).
     return () => { ignore = true }
-  }, [path, reloadIndex])
+  }, [path, requestKey])
 
   const refetch = () => setReloadIndex((i) => i + 1)
 
@@ -39,5 +38,10 @@ export function useApi(path) {
     return { data: null, loading: false, error: false, refetch }
   }
 
-  return { data, loading, error, refetch }
+  // État dérivé : on charge tant que le résultat ne correspond pas à la requête
+  // en cours. Aucun setLoading(true) au début de l'effet, donc pas de rendu en
+  // cascade. Les données précédentes restent disponibles pendant un rechargement.
+  const loading = result.key !== requestKey
+
+  return { data: result.data, loading, error: !loading && result.error, refetch }
 }

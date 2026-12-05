@@ -9,13 +9,18 @@ import Header from './Header'
  */
 function Layout() {
   const location = useLocation()
-  const [flash, setFlash] = useState(null)
+  // Chaque navigation a une `key` unique : fermer un flash, c'est retenir la clé
+  // de la navigation qui l'a apporté.
+  const [dismissedKey, setDismissedKey] = useState(null)
+
+  // État dérivé : le flash est lu dans la navigation courante, pas recopié
+  // dans un state par un effet.
+  const flash = location.key !== dismissedKey ? location.state?.flash : null
 
   useEffect(() => {
+    // Effet légitime, il touche l'historique du navigateur : le flash est retiré
+    // pour qu'un rafraîchissement ou un retour arrière ne le réaffiche pas.
     if (location.state?.flash) {
-      setFlash(location.state.flash)
-      // Le flash est consommé : on le retire de l'historique pour qu'un
-      // rafraîchissement ou un retour arrière ne le réaffiche pas.
       window.history.replaceState({}, '')
     }
   }, [location])
@@ -26,7 +31,7 @@ function Layout() {
         <FlashMessage
           type={flash.type}
           message={flash.message}
-          onClose={() => setFlash(null)}
+          onClose={() => setDismissedKey(location.key)}
         />
       )}
 
