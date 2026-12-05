@@ -9,14 +9,22 @@ import Header from './Header'
  */
 function Layout() {
   const location = useLocation()
-  const [flash, setFlash] = useState(null)
+  // Chaque navigation a une `key` unique : fermer un flash, c'est retenir la clé
+  // de la navigation qui l'a apporté.
+  const [dismissedKey, setDismissedKey] = useState(null)
+
+  // État dérivé : le flash est lu dans la navigation courante, pas recopié
+  // dans un state par un effet. Il disparaît donc à la navigation suivante, ce
+  // qui est voulu : un message concerne la page où il arrive.
+  const flash = location.key !== dismissedKey ? location.state?.flash : null
 
   useEffect(() => {
+    // Effet légitime, il touche l'historique du navigateur : le flash est retiré
+    // pour qu'un rafraîchissement ou un retour arrière ne le réaffiche pas.
+    // Seul `usr` (le state de navigate) est vidé : React Router range aussi
+    // dans l'historique la clé et la position de l'entrée, qu'il faut garder.
     if (location.state?.flash) {
-      setFlash(location.state.flash)
-      // Le flash est consommé : on le retire de l'historique pour qu'un
-      // rafraîchissement ou un retour arrière ne le réaffiche pas.
-      window.history.replaceState({}, '')
+      window.history.replaceState({ ...window.history.state, usr: null }, '')
     }
   }, [location])
 
@@ -26,7 +34,7 @@ function Layout() {
         <FlashMessage
           type={flash.type}
           message={flash.message}
-          onClose={() => setFlash(null)}
+          onClose={() => setDismissedKey(location.key)}
         />
       )}
 

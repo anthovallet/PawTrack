@@ -202,7 +202,8 @@ Les règles sont imposées par le plugin `git-flow`.
 - [x] Contexte Claude Code et marketplace `ai-dev-flow` (#9)
 - [x] Déconnexion (#10)
 - [x] Contrôles d'écriture entre comptes sur l'API (#11)
-- [x] En-tête, page d'accueil, inscription et thème clair/sombre
+- [x] En-tête, page d'accueil, inscription et thème clair/sombre (#12)
+- [x] ESLint sans erreur
 
 ### En cours : fiabilisation
 
@@ -222,7 +223,6 @@ Frontend
 - [ ] Édition et suppression d'un soin récurrent
 - [ ] Courbe de poids
 - [ ] Factoriser le formatage des dates, dupliqué dans plusieurs composants
-- [ ] Corriger les 4 erreurs ESLint : `Layout`, `useApi`, `AuthContext`, `vite.config.js`
 - [ ] Supprimer le code mort : `App.css`, `src/assets/`, `public/icons.svg`
 
 Dépôt
