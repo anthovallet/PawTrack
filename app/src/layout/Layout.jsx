@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import FlashMessage from '@/components/ui/FlashMessage'
+import Header from './Header'
 
 /**
- * Coque commune à toutes les pages : affiche le message flash transporté par
+ * Coque commune à toutes les pages : en-tête, message flash transporté par
  * navigate('/x', { state: { flash } }), puis rend la page courante.
  */
 function Layout() {
@@ -29,7 +30,11 @@ function Layout() {
         />
       )}
 
-      <Outlet />
+      <Header />
+
+      <main>
+        <Outlet />
+      </main>
     </>
   )
 }

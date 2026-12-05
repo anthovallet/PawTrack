@@ -29,6 +29,7 @@ class MeController extends AbstractController
         return $this->json([
             'id' => $user->getId(),
             'email' => $user->getEmail(),
+            'firstName' => $user->getFirstName(),
             'roles' => $user->getRoles(),
         ]);
     }

@@ -1,6 +1,9 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route } from 'react-router-dom'
 import Layout from '@/layout/Layout'
 import ProtectedRoute from '@/layout/ProtectedRoute'
+import GuestRoute from '@/layout/GuestRoute'
+import Home from '@/pages/Home'
+import Register from '@/pages/Register'
 import Login from '@/pages/Login'
 import Dashboard from '@/pages/Dashboard'
 import AnimalDetail from '@/pages/AnimalDetail'
@@ -13,15 +16,18 @@ function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route path="/login" element={<Login />} />
+        {/* Réservées aux visiteurs : un utilisateur connecté va au dashboard. */}
+        <Route element={<GuestRoute />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+        </Route>
 
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/animals/new" element={<NewAnimal />} />
           <Route path="/animals/:id" element={<AnimalDetail />} />
         </Route>
-
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
       </Route>
     </Routes>
   )

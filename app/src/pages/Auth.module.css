@@ -1,0 +1,49 @@
+/* Partagé par les pages de connexion et d'inscription. */
+.page {
+  display: flex;
+  justify-content: center;
+  padding: 48px 0 64px;
+}
+
+.card {
+  width: 100%;
+  max-width: 420px;
+  padding: 32px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  box-sizing: border-box;
+
+  @media (max-width: 480px) {
+    padding: 24px 20px;
+  }
+}
+
+.title {
+  margin: 0 0 6px;
+}
+
+.intro {
+  margin-bottom: 24px;
+  font-size: 0.95rem;
+}
+
+/* Le bouton d'envoi occupe toute la largeur de la carte. */
+.submit {
+  display: flex;
+  margin-top: 4px;
+}
+.submit > button {
+  flex: 1;
+}
+
+.switch {
+  margin-top: 20px;
+  font-size: 0.9rem;
+  text-align: center;
+}
+.switch a {
+  font-weight: 600;
+  color: var(--accent);
+}

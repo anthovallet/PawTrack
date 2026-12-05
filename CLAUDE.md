@@ -201,7 +201,8 @@ Les règles sont imposées par le plugin `git-flow`.
 - [x] Tests de `MedicalPlanRunner`, `ReminderScheduler` et `ReminderSender` (#7, #8)
 - [x] Contexte Claude Code et marketplace `ai-dev-flow` (#9)
 - [x] Déconnexion (#10)
-- [x] Contrôles d'écriture entre comptes sur l'API
+- [x] Contrôles d'écriture entre comptes sur l'API (#11)
+- [x] En-tête, page d'accueil, inscription et thème clair/sombre
 
 ### En cours : fiabilisation
 
@@ -214,10 +215,9 @@ API
 
 Frontend
 
-- [ ] Barre d'en-tête : logo PawTrack à gauche, menu déroulant au nom du profil à
-      droite avec « Mon profil », « Sombre ou clair » et « Déconnexion » (le bouton
-      du dashboard y déménage)
-- [ ] Inscription (`POST /api/users` existe, pas la page)
+- [ ] Page « Mon profil » (entrée masquée dans le menu en attendant)
+- [ ] Revoir tout le design en fin de projet, pour une identité moins générique
+- [ ] Compléter l'accueil : suivi du poids, notifications, gestion de la récurrence
 - [ ] Édition et suppression d'un animal
 - [ ] Édition et suppression d'un soin récurrent
 - [ ] Courbe de poids
@@ -243,7 +243,7 @@ Dépôt
 
 ### Fonctionnalités à venir
 
-- [ ] Notifications push
+- [ ] Notifications push, puis d'autres canaux de rappel (WhatsApp ?)
 - [ ] Export PDF du carnet de santé
 - [ ] Partage temporaire d'une fiche animal
 - [ ] QR code pour l'onboarding en cabinet

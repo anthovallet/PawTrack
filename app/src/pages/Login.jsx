@@ -1,71 +1,68 @@
-import { useState } from 'react'
-import FlashMessage from '@/components/ui/FlashMessage'
-import { useNavigate } from 'react-router-dom'
-import { useAuth } from '@/context/AuthContext'
-import { apiGet, apiPost } from '@/api'
+import { useForm } from 'react-hook-form'
+import { Link } from 'react-router-dom'
+import Button from '@/components/ui/Button'
+import Field from '@/components/ui/Field'
 import Icon from '@/components/ui/Icon'
+import { useAuth } from '@/context/AuthContext'
+import { useMutation } from '@/hooks/useMutation'
+import formStyles from '@/styles/forms.module.css'
+import styles from './Auth.module.css'
 
+/**
+ * Connexion. Aucune redirection ici : dès que `user` est rempli, GuestRoute
+ * envoie vers le tableau de bord.
+ */
 function Login() {
-  const [flash, setFlash] = useState(null)
-  const navigate = useNavigate()
-  const { setUser } = useAuth()
+  const { login } = useAuth()
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm()
 
-  async function handleLogin(formData) {
-    const email = formData.get('email')
-    const password = formData.get('password')
-
-    try {
-      await apiPost('/api/auth/login', { username: email, password })
-
-      // Le cookie JWT est posé mais reste invisible au JS : l'état du contexte
-      // est rafraîchi via /api/me.
-      const me = await apiGet('/api/me')
-      setUser(me)
-
-      navigate('/dashboard', {
-        state: { flash: { type: 'success', message: 'Connecté avec succès' } },
-      })
-    } catch (err) {
-      // Couvre aussi bien un 401 qu'un back injoignable.
-      setFlash({ type: 'danger', message: err.message })
-    }
-  }
+  const { mutate, submitting, error } = useMutation(({ email, password }) => login(email, password))
 
   return (
-    <section className="login">
-      <h1>Connexion <Icon name="paw" /></h1>
+    <section className={styles.page}>
+      <div className={styles.card}>
+        <h1 className={styles.title}>Connexion</h1>
+        <p className={styles.intro}>Retrouvez le carnet de santé de vos animaux.</p>
 
-      {flash && (
-        <FlashMessage
-          type={flash.type}
-          message={flash.message}
-          onClose={() => setFlash(null)}
-        />
-      )}
+        <form onSubmit={handleSubmit(mutate)} className={formStyles.form} noValidate>
+          {error && (
+            <p role="alert" className={formStyles.submitError}>
+              {error}
+            </p>
+          )}
 
-      <form action={handleLogin}>
-        <div>
-          <label htmlFor="email">Email</label>
-          <input
-            type="email"
-            id="email"
-            name="email"
-            placeholder="toi@exemple.com"
-          />
-        </div>
+          <Field label="Email" error={errors.email}>
+            <input
+              type="email"
+              autoComplete="email"
+              placeholder="vous@exemple.com"
+              {...register('email', { required: "L'email est requis" })}
+            />
+          </Field>
 
-        <div>
-          <label htmlFor="password">Mot de passe</label>
-          <input
-            type="password"
-            id="password"
-            name="password"
-            placeholder="••••••••"
-          />
-        </div>
+          <Field label="Mot de passe" error={errors.password}>
+            <input
+              type="password"
+              autoComplete="current-password"
+              {...register('password', { required: 'Le mot de passe est requis' })}
+            />
+          </Field>
 
-        <button type="submit">Se connecter</button>
-      </form>
+          <div className={styles.submit}>
+            <Button type="submit" icon={<Icon name="login" />} disabled={submitting}>
+              {submitting ? 'Connexion…' : 'Se connecter'}
+            </Button>
+          </div>
+        </form>
+
+        <p className={styles.switch}>
+          Pas encore de compte ? <Link to="/register">Inscrivez-vous</Link>
+        </p>
+      </div>
     </section>
   )
 }
