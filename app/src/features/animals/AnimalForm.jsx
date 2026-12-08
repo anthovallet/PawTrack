@@ -20,6 +20,7 @@ function AnimalForm({ onSuccess }) {
     handleSubmit,
     control,
     resetField,
+    setError,
     formState: { errors },
   } = useForm()
 
@@ -37,7 +38,7 @@ function AnimalForm({ onSuccess }) {
 
   const { mutate, submitting, error: submitError } = useMutation(
     (body) => apiPost('/api/animals', body),
-    { onSuccess },
+    { onSuccess, setError, fields: ['name', 'animalType', 'breed', 'gender', 'birthdate'] },
   )
 
   function onSubmit(data) {
