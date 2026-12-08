@@ -33,20 +33,11 @@ function Register() {
     formState: { errors },
   } = useForm()
 
-  const { mutate, submitting, error } = useMutation(async (data) => {
-    try {
-      await createAccount(data)
-    } catch (err) {
-      // Les erreurs de validation de l'API s'affichent sous leur champ, comme
-      // celles du front : l'utilisateur ne voit pas la différence.
-      const fieldErrors = (err.violations ?? []).filter((v) => FIELD_BY_PROPERTY[v.propertyPath])
-      fieldErrors.forEach((v) => setError(FIELD_BY_PROPERTY[v.propertyPath], { message: v.message }))
-
-      if (fieldErrors.length > 0) {
-        throw new Error('Corrigez les champs signalés.', { cause: err })
-      }
-      throw err
-    }
+  // Les erreurs de validation de l'API s'affichent sous leur champ, comme
+  // celles du front : l'utilisateur ne voit pas la différence.
+  const { mutate, submitting, error } = useMutation(createAccount, {
+    setError,
+    fields: FIELD_BY_PROPERTY,
   })
 
   return (

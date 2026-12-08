@@ -15,6 +15,8 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Delete;
 use App\State\AnimalProcessor;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 #[ORM\Entity(repositoryClass: AnimalRepository::class)]
 #[ApiResource(
@@ -44,19 +46,26 @@ class Animal
     // Également lu lorsqu'un Animal est embarqué dans un MedicalEvent.
     #[ORM\Column(length: 255)]
     #[Groups(['animal:read', 'animal:write', 'event:read'])]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 255)]
     private ?string $name = null;
 
     #[ORM\ManyToOne(inversedBy: 'animals')]
     #[ORM\JoinColumn(nullable: false)]
     #[Groups(['animal:read', 'animal:write'])]
+    #[Assert\NotNull]
     private ?AnimalType $animalType = null;
 
     #[ORM\Column(type: Types::DATE_MUTABLE)]
     #[Groups(['animal:read', 'animal:write'])]
+    #[Assert\NotNull]
+    #[Assert\LessThanOrEqual('today', message: 'La date de naissance ne peut pas être dans le futur.')]
     private ?\DateTime $birthdate = null;
 
     #[ORM\Column(length: 1)]
     #[Groups(['animal:read', 'animal:write'])]
+    #[Assert\NotNull]
+    #[Assert\Choice(choices: ['M', 'F'])]
     private ?string $gender = null;
 
     #[ORM\ManyToOne(inversedBy: 'animals')]
@@ -65,6 +74,7 @@ class Animal
 
     #[ORM\Column(length: 255, nullable: true)]
     #[Groups(['animal:write'])]
+    #[Assert\Length(max: 255)]
     private ?string $photo = null;
 
     #[ORM\ManyToOne(inversedBy: 'animals')]
@@ -94,6 +104,24 @@ class Animal
         $this->weightRecords = new ArrayCollection();
         $this->medicalEvents = new ArrayCollection();
         $this->medicalPlans = new ArrayCollection();
+    }
+
+    /**
+     * La race doit appartenir à l'espèce : un chat de race « Berger allemand »
+     * passerait chaque contrainte de propriété, c'est la combinaison qui est fausse.
+     */
+    #[Assert\Callback]
+    public function validateBreed(ExecutionContextInterface $context): void
+    {
+        if (null === $this->breed || null === $this->animalType) {
+            return;
+        }
+
+        if ($this->breed->getAnimalType() !== $this->animalType) {
+            $context->buildViolation("Cette race n'appartient pas à l'espèce choisie.")
+                ->atPath('breed')
+                ->addViolation();
+        }
     }
 
     public function getId(): ?int

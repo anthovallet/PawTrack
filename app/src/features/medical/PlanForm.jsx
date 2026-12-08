@@ -34,6 +34,7 @@ function PlanForm({ animalId, animalTypeIri, onSuccess }) {
     control,
     setValue,
     getValues,
+    setError,
     formState: { errors },
   } = useForm({
     defaultValues: {
@@ -69,7 +70,11 @@ function PlanForm({ animalId, animalTypeIri, onSuccess }) {
 
   const { mutate, submitting, error: submitError } = useMutation(
     (body) => apiPost('/api/medical_plans', body),
-    { onSuccess },
+    {
+      onSuccess,
+      setError,
+      fields: ['name', 'medicalType', 'protection', 'frequency', 'frequencyValue', 'startsAt'],
+    },
   )
 
   function onSubmit(data) {

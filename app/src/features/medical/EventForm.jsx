@@ -37,6 +37,7 @@ function EventForm({ animalId, animalTypeIri, medicalEvent, onSuccess }) {
     register,
     handleSubmit,
     control,
+    setError,
     formState: { errors },
   } = useForm({
     // Équivalent React du `createForm(EventType::class, $event)` de Symfony :
@@ -66,7 +67,11 @@ function EventForm({ animalId, animalTypeIri, medicalEvent, onSuccess }) {
       isEdit
         ? apiPatch(`/api/medical_events/${medicalEvent.id}`, body)
         : apiPost('/api/medical_events', body),
-    { onSuccess },
+    {
+      onSuccess,
+      setError,
+      fields: ['name', 'medicalType', 'protection', 'date', 'description', 'doneAt'],
+    },
   )
 
   // Une seconde mutation, avec son propre `submitting` et sa propre erreur :

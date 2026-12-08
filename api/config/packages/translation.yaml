@@ -1,0 +1,7 @@
+framework:
+    # Langue de l'application : traduit notamment les messages des contraintes
+    # #[Assert], écrits en anglais par Symfony et livrés avec leur version française.
+    default_locale: fr
+    translator:
+        default_path: '%kernel.project_dir%/translations'
+        providers:
