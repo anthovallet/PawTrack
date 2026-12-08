@@ -16,6 +16,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: MedicalPlanRepository::class)]
 #[ApiFilter(SearchFilter::class, properties: ['animal' => 'exact'])]
@@ -30,7 +31,9 @@ use Symfony\Component\Serializer\Attribute\Groups;
         new Get(security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')"),
         new Post(
             security: "is_granted('ROLE_USER')",
-            securityPostDenormalize: "object.getAnimal().getOwner() == user",
+            // `animal` absent : on laisse passer, la validation (NotNull) répond
+            // ensuite en 422. Sans ce garde-fou, l'expression plante en 500.
+            securityPostDenormalize: "object.getAnimal() === null or object.getAnimal().getOwner() == user",
             processor: MedicalPlanProcessor::class,
         ),
         // Pas de PUT : il remplace l'objet entier, donc remettrait à zéro le curseur
@@ -41,13 +44,19 @@ use Symfony\Component\Serializer\Attribute\Groups;
         // `securityPostDenormalize` qu'on possède aussi l'animal de destination.
         new Patch(
             security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
-            securityPostDenormalize: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
+            securityPostDenormalize: "object.getAnimal() === null or object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
         ),
         new Delete(security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')"),
     ]
 )]
 class MedicalPlan
 {
+    /**
+     * Unités de récurrence acceptées. `frequency` finit dans un DateTime::modify() :
+     * une valeur hors liste ferait échouer le calcul de la prochaine échéance.
+     */
+    public const FREQUENCY_UNITS = ['day', 'week', 'month', 'year'];
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -56,11 +65,14 @@ class MedicalPlan
 
     #[ORM\Column(length: 255)]
     #[Groups(['plan:read', 'plan:write'])]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 255)]
     private ?string $name = null;
 
     #[ORM\ManyToOne(inversedBy: 'medicalPlans')]
     #[ORM\JoinColumn(nullable: false)]
     #[Groups(['plan:read', 'plan:write'])]
+    #[Assert\NotNull]
     private ?MedicalType $medicalType = null;
 
     #[ORM\ManyToOne]
@@ -70,10 +82,14 @@ class MedicalPlan
     // Unité de récurrence, combinée à frequencyValue : ('month', 3) => tous les 3 mois.
     #[ORM\Column(length: 255)]
     #[Groups(['plan:read', 'plan:write'])]
+    #[Assert\NotNull]
+    #[Assert\Choice(choices: self::FREQUENCY_UNITS)]
     private ?string $frequency = null;
 
     #[ORM\Column]
     #[Groups(['plan:read', 'plan:write'])]
+    #[Assert\NotNull]
+    #[Assert\Positive]
     private ?int $frequencyValue = null;
 
     // En écriture seule : le client doit désigner l'animal à la création, mais
@@ -82,6 +98,7 @@ class MedicalPlan
     #[ORM\ManyToOne(inversedBy: 'medicalPlans')]
     #[ORM\JoinColumn(nullable: false)]
     #[Groups(['plan:write'])]
+    #[Assert\NotNull]
     private ?Animal $animal = null;
 
     #[ORM\Column(nullable: true)]
@@ -90,6 +107,7 @@ class MedicalPlan
 
     #[ORM\Column()]
     #[Groups(['plan:read', 'plan:write'])]
+    #[Assert\NotNull]
     private ?\DateTimeImmutable $startsAt = null;
 
     /**

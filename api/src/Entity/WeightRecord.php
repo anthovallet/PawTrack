@@ -12,6 +12,7 @@ use ApiPlatform\Metadata\Put;
 use App\Repository\WeightRecordRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: WeightRecordRepository::class)]
 #[ApiResource(
@@ -23,16 +24,18 @@ use Symfony\Component\Serializer\Attribute\Groups;
         // encore : le contrôle de propriété passe par securityPostDenormalize.
         new Post(
             security: "is_granted('ROLE_USER')",
-            securityPostDenormalize: "object.getAnimal().getOwner() == user",
+            // `animal` absent : on laisse passer, la validation (NotNull) répond
+            // ensuite en 422. Sans ce garde-fou, l'expression plante en 500.
+            securityPostDenormalize: "object.getAnimal() === null or object.getAnimal().getOwner() == user",
         ),
         // `animal` étant modifiable, on vérifie l'animal d'origine puis celui de destination.
         new Put(
             security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
-            securityPostDenormalize: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
+            securityPostDenormalize: "object.getAnimal() === null or object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
         ),
         new Patch(
             security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
-            securityPostDenormalize: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
+            securityPostDenormalize: "object.getAnimal() === null or object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
         ),
         new Delete(security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')"),
     ]
@@ -46,15 +49,19 @@ class WeightRecord
 
     #[ORM\Column]
     #[Groups(['weight:write'])]
+    #[Assert\NotNull]
+    #[Assert\Positive]
     private ?int $weight = null;
 
     #[ORM\Column]
     #[Groups(['weight:write'])]
+    #[Assert\NotNull]
     private ?\DateTimeImmutable $recordedAt = null;
 
     #[ORM\ManyToOne(inversedBy: 'weightRecords')]
     #[ORM\JoinColumn(nullable: false)]
     #[Groups(['weight:write'])]
+    #[Assert\NotNull]
     private ?Animal $animal = null;
 
     public function getId(): ?int

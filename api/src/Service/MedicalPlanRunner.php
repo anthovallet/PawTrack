@@ -18,13 +18,6 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 class MedicalPlanRunner
 {
-    /**
-     * Unités de récurrence acceptées. `frequency` vient du client et finit dans
-     * un DateTime::modify() : sans cette liste blanche, une valeur fantaisiste
-     * ferait échouer le calcul de date au lieu d'être rejetée proprement.
-     */
-    private const UNITS = ['day', 'week', 'month', 'year'];
-
     public function __construct(
         private readonly MedicalPlanRepository $medicalPlanRepository,
         private readonly MedicalEventRepository $medicalEventRepository,
@@ -121,7 +114,7 @@ class MedicalPlanRunner
         }
 
         $unit = $plan->getFrequency();
-        if (!in_array($unit, self::UNITS, true)) {
+        if (!in_array($unit, MedicalPlan::FREQUENCY_UNITS, true)) {
             throw new \LogicException(sprintf(
                 'Unité de récurrence inconnue "%s" sur le plan #%d.',
                 $unit,

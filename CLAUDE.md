@@ -211,7 +211,7 @@ Les règles sont imposées par le plugin `git-flow`.
 
 API
 
-- [ ] Validation serveur avec `#[Assert]`
+- [x] Validation serveur avec `#[Assert]`
 - [ ] Tests des providers, processors et extensions (écriture entre comptes couverte)
 - [ ] Vérifier `PUT` sur `MedicalEvent` et `User` : il remplace l'objet entier
 - [ ] Trancher l'unité de `WeightRecord.weight` (`int` aujourd'hui)

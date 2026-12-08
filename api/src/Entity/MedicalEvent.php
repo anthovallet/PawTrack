@@ -21,6 +21,7 @@ use ApiPlatform\Doctrine\Orm\Filter\BooleanFilter;
 use ApiPlatform\Metadata\ApiFilter;
 use App\State\MedicalEventProcessor;
 use Symfony\Component\Serializer\Attribute\Groups;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: MedicalEventRepository::class)]
 #[ApiResource(
@@ -34,7 +35,9 @@ use Symfony\Component\Serializer\Attribute\Groups;
             // pas encore : le contrôle de propriété passe donc par
             // securityPostDenormalize.
             security: "is_granted('ROLE_USER')",
-            securityPostDenormalize: "object.getAnimal().getOwner() == user",
+            // `animal` absent : on laisse passer, la validation (NotNull) répond
+            // ensuite en 422. Sans ce garde-fou, l'expression plante en 500.
+            securityPostDenormalize: "object.getAnimal() === null or object.getAnimal().getOwner() == user",
             processor: MedicalEventProcessor::class,
         ),
         // `animal` étant modifiable, les deux contrôles sont nécessaires :
@@ -42,12 +45,12 @@ use Symfony\Component\Serializer\Attribute\Groups;
         // `securityPostDenormalize` qu'on possède aussi l'animal de destination.
         new Put(
             security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
-            securityPostDenormalize: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
+            securityPostDenormalize: "object.getAnimal() === null or object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
             processor: MedicalEventProcessor::class,
         ),
         new Patch(
             security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
-            securityPostDenormalize: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
+            securityPostDenormalize: "object.getAnimal() === null or object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
             processor: MedicalEventProcessor::class,
         ),
         new Delete(security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')"),
@@ -67,11 +70,15 @@ class MedicalEvent
 
     #[ORM\Column(length: 255)]
     #[Groups(['event:read', 'event:write'])]
+    #[Assert\NotBlank]
+    // Doit suivre la longueur de la colonne, sinon MySQL rejette et l'API renvoie une 500.
+    #[Assert\Length(max: 255)]
     private ?string $name = null;
 
     #[ORM\ManyToOne(inversedBy: 'medicalEvents')]
     #[ORM\JoinColumn(nullable: false)]
     #[Groups(['event:read', 'event:write'])]
+    #[Assert\NotNull]
     private ?MedicalType $medicalType = null;
 
     
@@ -86,15 +93,19 @@ class MedicalEvent
     #[ORM\ManyToOne(inversedBy: 'medicalEvents')]
     #[ORM\JoinColumn(nullable: false)]
     #[Groups(['event:read', 'event:write'])]
+    #[Assert\NotNull]
     private ?Animal $animal = null;
 
     #[ORM\Column]
     #[Groups(['event:read', 'event:write'])]
+    #[Assert\NotNull]
     private ?\DateTime $date = null;
 
     #[ORM\Column]
     #[Groups(['event:read', 'event:write'])]
-    private ?bool $isDone = null;
+    // Une échéance créée sans préciser est à faire. La cohérence avec `doneAt`
+    // n'est pas validée : le processor la rétablit (voir MedicalEventProcessor).
+    private ?bool $isDone = false;
 
     // Un événement encore à faire n'a pas de date de réalisation.
     //
