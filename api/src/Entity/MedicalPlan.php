@@ -90,6 +90,9 @@ class MedicalPlan
     #[Groups(['plan:read', 'plan:write'])]
     #[Assert\NotNull]
     #[Assert\Positive]
+    // Au-delà, la prochaine échéance pourrait sortir des dates que MySQL sait
+    // stocker (an 9999) : le plan serait créé, puis planterait au premier soin fait.
+    #[Assert\LessThanOrEqual(365)]
     private ?int $frequencyValue = null;
 
     // En écriture seule : le client doit désigner l'animal à la création, mais

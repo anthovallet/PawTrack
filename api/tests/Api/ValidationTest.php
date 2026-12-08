@@ -136,11 +136,13 @@ class ValidationTest extends WebTestCase
         yield 'plan : unité inconnue' => ['medical_plans', ['frequency' => 'fortnight'], null, 'frequency'];
         yield 'plan : fréquence absente' => ['medical_plans', [], 'frequencyValue', 'frequencyValue'];
         yield 'plan : fréquence nulle' => ['medical_plans', ['frequencyValue' => 0], null, 'frequencyValue'];
+        yield 'plan : fréquence trop grande' => ['medical_plans', ['frequencyValue' => 366], null, 'frequencyValue'];
         yield 'plan : début absent' => ['medical_plans', [], 'startsAt', 'startsAt'];
         yield 'plan : animal absent' => ['medical_plans', [], 'animal', 'animal'];
 
         yield 'poids : valeur absente' => ['weight_records', [], 'weight', 'weight'];
         yield 'poids : valeur négative' => ['weight_records', ['weight' => -1], null, 'weight'];
+        yield 'poids : plus de 2 tonnes' => ['weight_records', ['weight' => 2_000_001], null, 'weight'];
         yield 'poids : date absente' => ['weight_records', [], 'recordedAt', 'recordedAt'];
         yield 'poids : animal absent' => ['weight_records', [], 'animal', 'animal'];
     }

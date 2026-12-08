@@ -214,7 +214,7 @@ API
 - [x] Validation serveur avec `#[Assert]`
 - [ ] Tests des providers, processors et extensions (écriture entre comptes couverte)
 - [ ] Vérifier `PUT` sur `MedicalEvent` et `User` : il remplace l'objet entier
-- [ ] Trancher l'unité de `WeightRecord.weight` (`int` aujourd'hui)
+- [x] Trancher l'unité de `WeightRecord.weight` : grammes, en `int`
 
 Frontend
 

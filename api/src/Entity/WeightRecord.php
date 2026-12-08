@@ -50,7 +50,11 @@ class WeightRecord
     #[ORM\Column]
     #[Groups(['weight:write'])]
     #[Assert\NotNull]
+    // En grammes : un entier exact, sans arrondi de décimal, et assez fin pour
+    // un chaton comme pour un cheval. La borne (2 t) couvre les chevaux de trait
+    // et reste loin du maximum de la colonne INT, qui renverrait sinon une 500.
     #[Assert\Positive]
+    #[Assert\LessThanOrEqual(2_000_000)]
     private ?int $weight = null;
 
     #[ORM\Column]
