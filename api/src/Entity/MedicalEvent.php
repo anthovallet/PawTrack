@@ -11,7 +11,6 @@ use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Post;
-use ApiPlatform\Metadata\Put;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
@@ -43,11 +42,6 @@ use Symfony\Component\Validator\Constraints as Assert;
         // `animal` étant modifiable, les deux contrôles sont nécessaires :
         // `security` vérifie qu'on possède l'événement d'origine,
         // `securityPostDenormalize` qu'on possède aussi l'animal de destination.
-        new Put(
-            security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
-            securityPostDenormalize: "object.getAnimal() === null or object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
-            processor: MedicalEventProcessor::class,
-        ),
         new Patch(
             security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
             securityPostDenormalize: "object.getAnimal() === null or object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",

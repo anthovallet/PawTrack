@@ -6,6 +6,7 @@ namespace App\Tests\Api;
 
 use App\Entity\Animal;
 use App\Entity\AnimalType;
+use App\Entity\MedicalEvent;
 use App\Entity\MedicalPlan;
 use App\Entity\MedicalType;
 use App\Entity\User;
@@ -91,13 +92,6 @@ class WriteAccessTest extends WebTestCase
         self::assertSame('alice@example.com', $this->reload($this->aliceAnimal)->getOwner()->getEmail());
     }
 
-    public function testAnimalCannotBeReplaced(): void
-    {
-        $this->request('PUT', "/api/animals/{$this->aliceAnimal->getId()}", ['name' => 'Rembrandt']);
-
-        self::assertResponseStatusCodeSame(405);
-    }
-
     public function testPlanCannotBeMovedToAnotherUsersAnimal(): void
     {
         $plan = $this->makePlan($this->aliceAnimal);
@@ -118,13 +112,32 @@ class WriteAccessTest extends WebTestCase
         self::assertSame('Vermifuge', $this->reload($plan)->getName());
     }
 
-    public function testPlanCannotBeReplaced(): void
+    /**
+     * PUT remplacerait la ressource entière, en remettant à zéro les champs
+     * absents du JSON. Aucun client ne s'en sert : seul PATCH est exposé.
+     */
+    #[DataProvider('provideReplaceableResources')]
+    public function testResourceCannotBeReplaced(string $resource): void
     {
-        $plan = $this->makePlan($this->aliceAnimal);
+        $entity = match ($resource) {
+            'animals' => $this->aliceAnimal,
+            'medical_plans' => $this->makePlan($this->aliceAnimal),
+            'medical_events' => $this->makeEvent($this->aliceAnimal),
+            'weight_records' => $this->makeWeight($this->aliceAnimal),
+            'users' => $this->aliceAnimal->getOwner(),
+        };
 
-        $this->request('PUT', "/api/medical_plans/{$plan->getId()}", ['name' => 'Vermifuge']);
+        $this->request('PUT', "/api/$resource/{$entity->getId()}", ['name' => 'Rembrandt']);
 
         self::assertResponseStatusCodeSame(405);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function provideReplaceableResources(): iterable
+    {
+        foreach (['animals', 'medical_plans', 'medical_events', 'weight_records', 'users'] as $resource) {
+            yield $resource => [$resource];
+        }
     }
 
     public function testOwnerCanRecordWeight(): void
@@ -143,14 +156,12 @@ class WriteAccessTest extends WebTestCase
 
     public function testWeightCannotBeMovedToAnotherUsersAnimal(): void
     {
-        foreach (['PATCH', 'PUT'] as $method) {
-            $record = $this->makeWeight($this->aliceAnimal);
+        $record = $this->makeWeight($this->aliceAnimal);
 
-            $this->request($method, "/api/weight_records/{$record->getId()}", $this->weightPayload($this->bobAnimal));
+        $this->request('PATCH', "/api/weight_records/{$record->getId()}", $this->weightPayload($this->bobAnimal));
 
-            self::assertResponseStatusCodeSame(403, $method);
-            self::assertSame('Vangogh', $this->reload($record)->getAnimal()->getName(), $method);
-        }
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame('Vangogh', $this->reload($record)->getAnimal()->getName());
     }
 
     /** Sans même toucher à `animal` : les données de Bob lui sont fermées. */
@@ -184,7 +195,6 @@ class WriteAccessTest extends WebTestCase
         yield 'modifier un plan' => ['PATCH', 'plan'];
         yield 'supprimer un plan' => ['DELETE', 'plan'];
         yield 'modifier un poids' => ['PATCH', 'weight'];
-        yield 'remplacer un poids' => ['PUT', 'weight'];
         yield 'supprimer un poids' => ['DELETE', 'weight'];
     }
 
@@ -279,6 +289,21 @@ class WriteAccessTest extends WebTestCase
         $this->em()->flush();
 
         return $plan;
+    }
+
+    private function makeEvent(Animal $animal): MedicalEvent
+    {
+        $animal = $this->em()->find(Animal::class, $animal->getId());
+        $event = (new MedicalEvent())
+            ->setName('Vermifuge')
+            ->setMedicalType($this->em()->getRepository(MedicalType::class)->findOneBy([]))
+            ->setAnimal($animal)
+            ->setDate(new \DateTime('2026-12-20'))
+            ->setCreatedBy($animal->getOwner());
+        $this->em()->persist($event);
+        $this->em()->flush();
+
+        return $event;
     }
 
     private function makeWeight(Animal $animal): WeightRecord
