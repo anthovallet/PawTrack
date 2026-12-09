@@ -6,7 +6,7 @@ nelmio_cors:
         # Indispensable pour le cookie JWT httpOnly. À coupler avec
         # credentials:'include' côté fetch React.
         allow_credentials: true
-        allow_methods: ['GET', 'OPTIONS', 'POST', 'PUT', 'PATCH', 'DELETE']
+        allow_methods: ['GET', 'OPTIONS', 'POST', 'PATCH', 'DELETE']
         allow_headers: ['Content-Type', 'Authorization']
         expose_headers: ['Link']
         max_age: 3600

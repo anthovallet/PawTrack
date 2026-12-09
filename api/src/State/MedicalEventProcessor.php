@@ -27,7 +27,7 @@ class MedicalEventProcessor implements ProcessorInterface
 
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): MedicalEvent
     {
-        // Uniquement à la création : sur un PUT/PATCH, l'objet dénormalisé est
+        // Uniquement à la création : sur un PATCH, l'objet dénormalisé est
         // l'entité existante, dont l'auteur d'origine doit être préservé.
         if (null === $data->getCreatedBy()) {
             $data->setCreatedBy($this->security->getUser());
