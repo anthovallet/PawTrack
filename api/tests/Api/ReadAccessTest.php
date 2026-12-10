@@ -21,7 +21,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 /**
  * Un utilisateur ne doit rien pouvoir lire des données d'un autre.
  *
- * Trois mécanismes distincts, testés chacun par une requête réelle :
+ * Quatre mécanismes distincts, testés chacun par une requête réelle :
+ * - l'authentification exigée sur tout `/api` (access_control) ;
  * - les listes, filtrées en SQL par les extensions Doctrine ;
  * - l'accès direct par id, refusé par l'attribut `security` ;
  * - les statuts de protection, dont le provider fait lui-même le contrôle.
@@ -79,6 +80,42 @@ class ReadAccessTest extends WebTestCase
         $ids = array_column($this->json(), 'id');
         self::assertContains($this->alice[$resource]->getId(), $ids);
         self::assertNotContains($this->bob[$resource]->getId(), $ids);
+    }
+
+    /**
+     * Sans compte, rien ne se lit. Seule la règle `^/api` de l'access_control
+     * le garantit : sans elle, les extensions filtreraient sur un utilisateur
+     * nul et le provider comparerait null à null.
+     */
+    #[DataProvider('provideReadRoutes')]
+    public function testAnonymousCannotRead(string $route): void
+    {
+        $uri = match ($route) {
+            'users' => '/api/users',
+            'user' => "/api/users/{$this->alice['animals']->getOwner()->getId()}",
+            'protection_statuses' => "/api/animals/{$this->alice['animals']->getId()}/protection_statuses",
+            default => "/api/$route/{$this->alice[$route]->getId()}",
+        };
+
+        $this->get($uri, as: null);
+
+        self::assertResponseStatusCodeSame(401);
+    }
+
+    #[DataProvider('provideOwnedResources')]
+    public function testAnonymousCannotList(string $resource): void
+    {
+        $this->get("/api/$resource", as: null);
+
+        self::assertResponseStatusCodeSame(401);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function provideReadRoutes(): iterable
+    {
+        foreach (['animals', 'medical_events', 'medical_plans', 'weight_records', 'users', 'user', 'protection_statuses'] as $route) {
+            yield $route => [$route];
+        }
     }
 
     #[DataProvider('provideOwnedResources')]
@@ -150,13 +187,15 @@ class ReadAccessTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
-    private function get(string $uri): void
+    /** @param string|null $as e-mail du compte connecté, null pour une requête anonyme */
+    private function get(string $uri, ?string $as = 'alice@example.com'): void
     {
-        $this->client->request('GET', $uri, server: [
-            'PHP_AUTH_USER' => 'alice@example.com',
-            'PHP_AUTH_PW' => $this->password,
-            'HTTP_ACCEPT' => 'application/json',
-        ]);
+        $server = ['HTTP_ACCEPT' => 'application/json'];
+        if (null !== $as) {
+            $server += ['PHP_AUTH_USER' => $as, 'PHP_AUTH_PW' => $this->password];
+        }
+
+        $this->client->request('GET', $uri, server: $server);
     }
 
     /** @return array<mixed> */
