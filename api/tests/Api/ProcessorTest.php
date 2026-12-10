@@ -80,6 +80,19 @@ class ProcessorTest extends WebTestCase
         self::assertSame('alice@example.com', $event->getCreatedBy()->getEmail());
     }
 
+    /** Seul un admin peut modifier l'échéance d'un autre : l'auteur d'origine reste. */
+    public function testCreatedByIsKeptWhenAnotherUserEdits(): void
+    {
+        $event = $this->createEvent();
+        $this->makeUser('admin@example.com', ['ROLE_ADMIN']);
+        $this->em()->flush();
+
+        $this->request('PATCH', "/api/medical_events/{$event->getId()}", ['description' => 'Relu'], as: 'admin@example.com');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('alice@example.com', $this->reload($event)->getCreatedBy()->getEmail());
+    }
+
     // --- MedicalEventProcessor : cohérence isDone / doneAt -----------------
 
     public function testDoneEventWithoutDateIsDoneNow(): void
@@ -107,6 +120,19 @@ class ProcessorTest extends WebTestCase
         $event = $this->createEvent(['isDone' => false, 'doneAt' => '2030-01-10']);
 
         self::assertNull($event->getDoneAt());
+    }
+
+    public function testUndoingADoneEventClearsItsDoneAtAndRestoresReminders(): void
+    {
+        $event = $this->createEvent(['isDone' => true, 'doneAt' => '2030-01-10']);
+        self::assertSame([], $this->pendingReminderDates($event));
+
+        $this->request('PATCH', "/api/medical_events/{$event->getId()}", ['isDone' => false]);
+
+        self::assertResponseIsSuccessful();
+        $event = $this->reload($event);
+        self::assertNull($event->getDoneAt());
+        self::assertSame(['2030-06-13 08:00', '2030-06-19 08:00'], $this->pendingReminderDates($event));
     }
 
     public function testEditingADoneEventKeepsItsDoneAt(): void
@@ -141,6 +167,19 @@ class ProcessorTest extends WebTestCase
         self::assertSame([], $this->pendingReminderDates($this->reload($event)));
     }
 
+    public function testRescheduledEventMovesItsReminders(): void
+    {
+        $event = $this->createEvent(['date' => '2030-06-20']);
+
+        $this->request('PATCH', "/api/medical_events/{$event->getId()}", ['date' => '2030-07-20']);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(
+            ['2030-07-13 08:00', '2030-07-19 08:00'],
+            $this->pendingReminderDates($this->reload($event)),
+        );
+    }
+
     // --- MedicalPlanProcessor et récurrence --------------------------------
 
     public function testPlanGetsItsFirstOccurrenceOnCreation(): void
@@ -171,6 +210,21 @@ class ProcessorTest extends WebTestCase
         $open = array_values(array_filter($this->occurrencesOf($plan), static fn (MedicalEvent $e): bool => !$e->isDone()));
         self::assertCount(1, $open, 'Un plan a toujours exactement une occurrence ouverte.');
         self::assertSame('2031-03-15', $open[0]->getDate()->format('Y-m-d'));
+    }
+
+    /** Le processor resynchronise le plan à chaque écriture : il ne doit jamais dupliquer. */
+    public function testEditingADoneOccurrenceDoesNotDuplicateTheNextOne(): void
+    {
+        $plan = $this->createPlan();
+        $first = $this->occurrencesOf($plan)[0];
+        $this->request('PATCH', "/api/medical_events/{$first->getId()}", ['isDone' => true, 'doneAt' => '2030-12-15']);
+
+        $this->request('PATCH', "/api/medical_events/{$first->getId()}", ['description' => 'Bien toléré']);
+
+        self::assertResponseIsSuccessful();
+        $occurrences = $this->occurrencesOf($this->reload($plan));
+        self::assertCount(2, $occurrences);
+        self::assertCount(1, array_filter($occurrences, static fn (MedicalEvent $e): bool => !$e->isDone()));
     }
 
     /**
@@ -229,10 +283,10 @@ class ProcessorTest extends WebTestCase
     }
 
     /** @param array<string, mixed> $body */
-    private function request(string $method, string $uri, array $body): void
+    private function request(string $method, string $uri, array $body, string $as = 'alice@example.com'): void
     {
         $this->client->request($method, $uri, server: [
-            'PHP_AUTH_USER' => 'alice@example.com',
+            'PHP_AUTH_USER' => $as,
             'PHP_AUTH_PW' => $this->password,
             'HTTP_ACCEPT' => 'application/json',
             'CONTENT_TYPE' => 'PATCH' === $method ? 'application/merge-patch+json' : 'application/json',
@@ -285,9 +339,10 @@ class ProcessorTest extends WebTestCase
         return '/api/medical_types/'.$this->em()->getRepository(MedicalType::class)->findOneBy([])->getId();
     }
 
-    private function makeUser(string $email): User
+    /** @param list<string> $roles */
+    private function makeUser(string $email, array $roles = []): User
     {
-        $user = (new User())->setEmail($email);
+        $user = (new User())->setEmail($email)->setRoles($roles);
         $user->setPassword(static::getContainer()->get(UserPasswordHasherInterface::class)->hashPassword($user, $this->password));
         $this->em()->persist($user);
 
