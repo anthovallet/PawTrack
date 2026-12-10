@@ -83,9 +83,10 @@ class ReadAccessTest extends WebTestCase
     }
 
     /**
-     * Sans compte, rien ne se lit. Seule la règle `^/api` de l'access_control
-     * le garantit : sans elle, les extensions filtreraient sur un utilisateur
-     * nul et le provider comparerait null à null.
+     * Sans compte, rien ne se lit. La règle `^/api` de l'access_control est la
+     * seule protection des listes et des statuts de protection : sans elle, les
+     * listes répondent 200 (vides) et les statuts 403. Les items restent refusés
+     * par leur attribut `security`, qui double la protection.
      */
     #[DataProvider('provideReadRoutes')]
     public function testAnonymousCannotRead(string $route): void
