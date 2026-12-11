@@ -212,7 +212,7 @@ Les règles sont imposées par le plugin `git-flow`.
 API
 
 - [x] Validation serveur avec `#[Assert]`
-- [ ] Tests des providers, processors et extensions (écriture entre comptes couverte)
+- [x] Tests des providers, processors et extensions : lectures (#17), processors (#18), statuts de protection
 - [x] Retirer `PUT` de l'API : il remplace l'objet entier et aucun client ne s'en sert
 - [x] Trancher l'unité de `WeightRecord.weight` : grammes, en `int`
 
