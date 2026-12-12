@@ -5,9 +5,7 @@ import { apiPost } from '@/api'
 import Button from '@/components/ui/Button'
 import Field from '@/components/ui/Field'
 import styles from '@/styles/forms.module.css'
-
-// Format attendu par l'attribut `max` d'un <input type="date">.
-const TODAY = new Date().toISOString().slice(0, 10)
+import { todayInput } from '@/utils/dates'
 
 /**
  * Formulaire de création d'un animal.
@@ -23,6 +21,8 @@ function AnimalForm({ onSuccess }) {
     setError,
     formState: { errors },
   } = useForm()
+
+  const today = todayInput()
 
   const { data: animalTypes } = useApi('/api/animal_types')
 
@@ -111,13 +111,13 @@ function AnimalForm({ onSuccess }) {
       <Field label="Date de naissance" error={errors.birthdate}>
         <input
           type="date"
-          max={TODAY}
+          max={today}
           {...register('birthdate', {
             required: 'La date de naissance est requise',
             // L'attribut `max` ne contraint que le sélecteur natif : la saisie
             // clavier doit être revalidée.
             validate: (value) =>
-              value <= TODAY || 'La date ne peut pas être dans le futur',
+              value <= today || 'La date ne peut pas être dans le futur',
           })}
         />
       </Field>

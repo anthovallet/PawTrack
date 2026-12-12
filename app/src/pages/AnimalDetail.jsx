@@ -13,17 +13,10 @@ import VisitForm from '@/features/medical/VisitForm'
 import ProtectionStatusList from '@/features/health/ProtectionStatusList'
 import Icon from '@/components/ui/Icon'
 import styles from './AnimalDetail.module.css'
+import { formatDateLong } from '@/utils/dates'
 
 const GENDERS = { M: 'Mâle', F: 'Femelle' }
 const HISTORY_STEP = 10
-
-function formatDate(iso) {
-  return new Date(iso).toLocaleDateString('fr-FR', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-}
 
 /** Âge en clair : « 2 ans », ou en mois avant le premier anniversaire. */
 function formatAge(iso) {
@@ -131,7 +124,7 @@ function AnimalDetail() {
             <div>
               <dt>Naissance</dt>
               <dd>
-                {formatDate(animal.birthdate)}
+                {formatDateLong(animal.birthdate)}
                 <span className={styles.age}>{formatAge(animal.birthdate)}</span>
               </dd>
             </div>

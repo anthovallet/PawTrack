@@ -5,6 +5,7 @@ import { apiPost } from '@/api'
 import Button from '@/components/ui/Button'
 import Field from '@/components/ui/Field'
 import styles from '@/styles/forms.module.css'
+import { todayInput } from '@/utils/dates'
 
 const UNITS = [
   { value: 'day', label: 'jour(s)' },
@@ -12,11 +13,6 @@ const UNITS = [
   { value: 'month', label: 'mois' },
   { value: 'year', label: 'an(s)' },
 ]
-
-function getDefaultDate() {
-  // 'sv-SE' est le seul format de locale qui sorte du YYYY-MM-DD, et il reste en heure locale.
-  return new Date().toLocaleDateString('sv-SE')
-}
 
 /**
  * Formulaire de création d'un soin récurrent (MedicalPlan).
@@ -39,7 +35,7 @@ function PlanForm({ animalId, animalTypeIri, onSuccess }) {
   } = useForm({
     defaultValues: {
       protection: '',
-      startsAt: getDefaultDate(),
+      startsAt: todayInput(),
     },
   })
 

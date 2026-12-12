@@ -5,10 +5,7 @@ import Button from '@/components/ui/Button'
 import Field from '@/components/ui/Field'
 import styles from '@/styles/forms.module.css'
 import visitStyles from './VisitForm.module.css'
-
-function formatDate(iso) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })
-}
+import { formatDayMonth, todayInput } from '@/utils/dates'
 
 /**
  * Enregistre une visite : plusieurs échéances validées d'un coup, même date et
@@ -33,7 +30,7 @@ function VisitForm({ events, preselectedId, onSuccess }) {
   } = useForm({
     defaultValues: {
       eventIds: preselectedId ? [String(preselectedId)] : [],
-      doneAt: new Date().toLocaleDateString('sv-SE'),
+      doneAt: todayInput(),
       description: '',
     },
   })
@@ -76,7 +73,7 @@ function VisitForm({ events, preselectedId, onSuccess }) {
             <span className={visitStyles.choiceBody}>
               <span className={visitStyles.choiceName}>{event.name}</span>
               <span className={visitStyles.choiceMeta}>
-                {event.medicalType.name} · prévu le {formatDate(event.date)}
+                {event.medicalType.name} · prévu le {formatDayMonth(event.date)}
               </span>
             </span>
           </label>

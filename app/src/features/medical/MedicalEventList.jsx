@@ -1,13 +1,6 @@
 import Icon from '@/components/ui/Icon'
 import styles from './MedicalEventList.module.css'
-
-function formatDate(iso) {
-  return new Date(iso).toLocaleDateString('fr-FR', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  })
-}
+import { formatDate } from '@/utils/dates'
 
 // Comparaison au JOUR : `doneAt` porte l'heure du clic, qui diffère toujours de
 // l'heure prévue. Comparer les horodatages afficherait la mention en permanence.

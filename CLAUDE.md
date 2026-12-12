@@ -108,6 +108,7 @@ app/src/
 ├── pages/          Une page par route
 ├── context/        Contextes React
 ├── styles/         CSS partagé
+├── utils/          Fonctions pures partagées (dates)
 └── api.js          Appels HTTP centralisés
 ```
 
@@ -224,12 +225,12 @@ Frontend
 - [ ] Édition et suppression d'un animal
 - [ ] Édition et suppression d'un soin récurrent
 - [ ] Courbe de poids
-- [ ] Factoriser le formatage des dates, dupliqué dans plusieurs composants
-- [ ] Supprimer le code mort : `App.css`, `src/assets/`, `public/icons.svg`
+- [x] Factoriser le formatage des dates dans `utils/dates.js`
+- [x] Supprimer le code mort : `App.css`, `src/assets/`, `public/icons.svg`
 
 Dépôt
 
-- [ ] Mettre à jour le README : les rappels y sont encore « prévus »
+- [x] Mettre à jour le README : les rappels y sont encore « prévus »
 - [ ] Publier `dev` sur `master`, resté au commit initial
 
 ### Mise en production
