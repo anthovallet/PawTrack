@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useApi } from '@/hooks/useApi'
 import Card from '@/components/ui/Card'
 import AsyncSection from '@/components/ui/AsyncSection'
@@ -7,6 +7,7 @@ import MedicalEventList from '@/features/medical/MedicalEventList'
 import MedicalPlanList from '@/features/medical/MedicalPlanList'
 import Button from '@/components/ui/Button'
 import Modal from '@/components/ui/Modal'
+import AnimalForm from '@/features/animals/AnimalForm'
 import EventForm from '@/features/medical/EventForm'
 import PlanForm from '@/features/medical/PlanForm'
 import VisitForm from '@/features/medical/VisitForm'
@@ -41,6 +42,7 @@ function formatAge(iso) {
  */
 function AnimalDetail() {
   const { id } = useParams()
+  const navigate = useNavigate()
 
   // Modifier la taille de page change le chemin, ce qui déclenche le re-fetch.
   const [historyLimit, setHistoryLimit] = useState(HISTORY_STEP)
@@ -51,9 +53,10 @@ function AnimalDetail() {
   //   { kind: 'medicalEvent' }                    → création d'un événement
   //   { kind: 'medicalEvent', medicalEvent: {…} } → édition de cet événement
   //   { kind: 'medicalPlan' }                     → création d'une automatisation
+  //   { kind: 'animal' }                          → édition de l'animal
   const [modal, setModal] = useState(null)
 
-  const { data: animal, loading, error } = useApi(`/api/animals/${id}`)
+  const { data: animal, loading, refetch: refetchAnimal } = useApi(`/api/animals/${id}`)
 
   // Dérivé côté serveur des événements faits et des plans : toute écriture sur
   // l'un ou l'autre doit le faire recharger.
@@ -88,8 +91,11 @@ function AnimalDetail() {
     refetchStatuses()
   }
 
-  if (loading) return <p className={styles.pageState}>Chargement…</p>
-  if (error) return <p className={styles.pageState}>Animal introuvable.</p>
+  // Seulement au premier chargement : pendant un rechargement, la fiche reste
+  // affichée avec les données précédentes au lieu de clignoter.
+  if (!animal) {
+    return <p className={styles.pageState}>{loading ? 'Chargement…' : 'Animal introuvable.'}</p>
+  }
 
   // La réponse ne portant pas le total, une page pleine est interprétée comme
   // l'indice qu'il reste des éléments à charger.
@@ -104,6 +110,9 @@ function AnimalDetail() {
           <div className={styles.identityHead}>
             <span className={styles.avatar}><Icon name="paw" /></span>
             <h1>{animal.name}</h1>
+            <Button icon={<Icon name="edit" />} variant="secondary" onClick={() => setModal({ kind: 'animal' })}>
+              Modifier
+            </Button>
           </div>
 
           {/* Chaque paire enveloppée dans un <div> : HTML5 l'autorise et ça
@@ -248,6 +257,20 @@ function AnimalDetail() {
           />
         </Modal>
       )}
+      {modal?.kind === 'animal' && (
+        <Modal title={`Modifier ${animal.name}`} onClose={() => setModal(null)}>
+          <AnimalForm
+            animal={animal}
+            onSuccess={() => {
+              setModal(null)
+              refetchAnimal()
+              // Changer d'espèce change la liste des protections concernées.
+              refetchStatuses()
+            }}
+            onDeleted={() => navigate('/dashboard', { replace: true })}
+          />
+        </Modal>
+      )}
       {modal?.kind === 'medicalPlan' && (
         <Modal title="Ajouter une automatisation" onClose={() => setModal(null)}>
           <PlanForm
@@ -256,6 +279,8 @@ function AnimalDetail() {
             onSuccess={() => {
               setModal(null)
               refetchPlans()
+              // Le serveur crée la première échéance du plan dès sa création.
+              refetchTodo()
               // La fréquence du plan prime sur la durée par défaut : créer un
               // plan peut changer une date d'expiration affichée au-dessus.
               refetchStatuses()

@@ -26,7 +26,8 @@ class AnimalType
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['ref:read'])]
+    // Exposé dans un Animal pour pré-remplir les <select> du formulaire d'édition.
+    #[Groups(['ref:read', 'animal:read'])]
     private ?int $id = null;
 
     // Embarque le libellé dans la réponse d'un Animal plutôt qu'une IRI.

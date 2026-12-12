@@ -1,18 +1,28 @@
+import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useApi } from '@/hooks/useApi'
 import { useMutation } from '@/hooks/useMutation'
-import { apiPost } from '@/api'
+import { apiDelete, apiPatch, apiPost } from '@/api'
 import Button from '@/components/ui/Button'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import Field from '@/components/ui/Field'
+import Icon from '@/components/ui/Icon'
 import styles from '@/styles/forms.module.css'
-import { todayInput } from '@/utils/dates'
+import { toDateInput, todayInput } from '@/utils/dates'
 
 /**
- * Formulaire de création d'un animal.
+ * Formulaire d'un animal, en création ou en édition.
  *
- * @param {{onSuccess: (animal: object) => void}} props
+ * @param {{
+ *   animal?: object,
+ *   onSuccess: (animal: object) => void,
+ *   onDeleted?: () => void
+ * }} props
  */
-function AnimalForm({ onSuccess }) {
+function AnimalForm({ animal, onSuccess, onDeleted }) {
+  const isEdit = Boolean(animal)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+
   const {
     register,
     handleSubmit,
@@ -20,7 +30,17 @@ function AnimalForm({ onSuccess }) {
     resetField,
     setError,
     formState: { errors },
-  } = useForm()
+  } = useForm({
+    // Les <select> manipulent des chaînes : un id numérique ne retrouverait
+    // pas son <option>.
+    defaultValues: {
+      name: animal?.name ?? '',
+      animalType: animal ? String(animal.animalType.id) : '',
+      breed: animal?.breed ? String(animal.breed.id) : '',
+      gender: animal?.gender ?? '',
+      birthdate: toDateInput(animal?.birthdate),
+    },
+  })
 
   const today = todayInput()
 
@@ -37,9 +57,19 @@ function AnimalForm({ onSuccess }) {
   )
 
   const { mutate, submitting, error: submitError } = useMutation(
-    (body) => apiPost('/api/animals', body),
+    (body) => (isEdit ? apiPatch(`/api/animals/${animal.id}`, body) : apiPost('/api/animals', body)),
     { onSuccess, setError, fields: ['name', 'animalType', 'breed', 'gender', 'birthdate'] },
   )
+
+  const { mutate: remove, submitting: deleting, error: deleteError } = useMutation(
+    () => apiDelete(`/api/animals/${animal.id}`),
+    { onSuccess: onDeleted },
+  )
+
+  // La race enregistrée sert d'option de départ : sans elle, le <select> serait
+  // monté avant l'arrivée de la liste des races et perdrait sa valeur. Quand la
+  // liste arrive, l'<option> de même `key` est conservée, la sélection aussi.
+  const breedOptions = breeds ?? (animal?.breed ? [animal.breed] : [])
 
   function onSubmit(data) {
     mutate({
@@ -54,6 +84,23 @@ function AnimalForm({ onSuccess }) {
       // serveur à partir de l'utilisateur authentifié.
     })
   }
+
+  if (confirmingDelete) {
+    return (
+      <ConfirmDialog
+        title={`Supprimer ${animal.name} ?`}
+        detail="Son carnet médical, ses automatisations, ses rappels et ses pesées seront définitivement effacés."
+        onConfirm={remove}
+        onCancel={() => setConfirmingDelete(false)}
+        submitting={deleting}
+        error={deleteError}
+      />
+    )
+  }
+
+  // Le <select> d'espèce ne retrouverait pas sa valeur par défaut avant
+  // l'arrivée de ses <option>.
+  if (!animalTypes) return <p className={styles.loading}>Chargement…</p>
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className={styles.form}>
@@ -71,7 +118,9 @@ function AnimalForm({ onSuccess }) {
             required: "Choisis une espèce",
             // Sans ce reset, une race sélectionnée pour l'espèce précédente
             // resterait dans le formulaire après changement d'espèce.
-            onChange: () => resetField('breed'),
+            // `defaultValue: ''` : en édition, revenir à la race enregistrée
+            // proposerait une race d'une autre espèce.
+            onChange: () => resetField('breed', { defaultValue: '' }),
           })}
         >
           <option value="">— Choisir —</option>
@@ -92,7 +141,7 @@ function AnimalForm({ onSuccess }) {
                 ? 'Chargement…'
                 : '— Aucune / inconnue —'}
           </option>
-          {breeds?.map((breed) => (
+          {breedOptions.map((breed) => (
             <option key={breed.id} value={breed.id}>
               {breed.name}
             </option>
@@ -125,8 +174,19 @@ function AnimalForm({ onSuccess }) {
       {submitError && <p className={styles.submitError}>{submitError}</p>}
 
       <Button type="submit" disabled={submitting}>
-        {submitting ? 'Création…' : "Créer l'animal"}
+        {submitting ? 'Enregistrement…' : isEdit ? 'Enregistrer' : "Créer l'animal"}
       </Button>
+
+      {isEdit && (
+        <button
+          type="button"
+          className={styles.deleteLink}
+          onClick={() => setConfirmingDelete(true)}
+        >
+          <Icon name="delete" />
+          Supprimer cet animal
+        </button>
+      )}
     </form>
   )
 }

@@ -9,6 +9,7 @@ use App\Entity\AnimalType;
 use App\Entity\MedicalEvent;
 use App\Entity\MedicalPlan;
 use App\Entity\MedicalType;
+use App\Entity\Reminder;
 use App\Entity\User;
 use App\Entity\WeightRecord;
 use App\Kernel;
@@ -66,6 +67,29 @@ class WriteAccessTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame('Rembrandt', $this->reload($this->aliceAnimal)->getName());
+    }
+
+    public function testOwnerCanDeleteHisAnimalWithItsHistory(): void
+    {
+        $plan = $this->makePlan($this->aliceAnimal);
+        $event = $this->makeEvent($this->aliceAnimal)->setMedicalPlan($plan);
+        $reminder = (new Reminder())
+            ->setMedicalEvent($event)
+            ->setUser($this->aliceAnimal->getOwner())
+            ->setScheduledAt(new \DateTimeImmutable('2026-12-13 08:00'));
+        $this->em()->persist($reminder);
+        $weight = $this->makeWeight($this->aliceAnimal);
+        $this->em()->flush();
+        // Comme une vraie requête, repartir de la base : les collections de
+        // l'Animal créé ici ne connaissent pas les enfants ajoutés depuis.
+        $this->em()->clear();
+
+        $this->request('DELETE', "/api/animals/{$this->aliceAnimal->getId()}", []);
+
+        self::assertResponseStatusCodeSame(204);
+        foreach ([$this->aliceAnimal, $plan, $event, $reminder, $weight] as $entity) {
+            self::assertNull($this->reload($entity), $entity::class.' aurait dû être supprimé');
+        }
     }
 
     public function testOwnerIsSetByServerOnCreation(): void

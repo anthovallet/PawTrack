@@ -27,7 +27,8 @@ class Breed
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    #[Groups(['ref:read'])]
+    // Exposé dans un Animal pour pré-remplir les <select> du formulaire d'édition.
+    #[Groups(['ref:read', 'animal:read'])]
     private ?int $id = null;
 
     // `animalType` reste hors du groupe : l'espèce est déjà portée par

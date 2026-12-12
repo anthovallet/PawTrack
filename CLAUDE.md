@@ -222,9 +222,10 @@ Frontend
 - [ ] Page « Mon profil » (entrée masquée dans le menu en attendant)
 - [ ] Revoir tout le design en fin de projet, pour une identité moins générique
 - [ ] Compléter l'accueil : suivi du poids, notifications, gestion de la récurrence
-- [ ] Édition et suppression d'un animal
+- [x] Édition et suppression d'un animal
 - [ ] Édition et suppression d'un soin récurrent
-- [ ] Courbe de poids
+- [ ] Courbe de poids (SVG fait main), avec la réorganisation de la fiche animal :
+  une card « Carnet » à onglets À faire / Historique, la courbe en dessous
 - [x] Factoriser le formatage des dates dans `utils/dates.js`
 - [x] Supprimer le code mort : `App.css`, `src/assets/`, `public/icons.svg`
 

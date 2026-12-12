@@ -44,6 +44,11 @@
   margin: 0;
 }
 
+/* Le bouton « Modifier » se range à droite du nom. */
+.identityHead > button {
+  margin-left: auto;
+}
+
 /* Deux colonnes fixes : un bloc 2×2 se lit comme une fiche, là où quatre
    paires alignées redeviendraient une ligne de texte. */
 .facts {

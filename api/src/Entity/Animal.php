@@ -81,22 +81,25 @@ class Animal
     #[ORM\JoinColumn(nullable: false)]
     private ?User $owner = null;
 
+    // Supprimer un animal supprime tout son historique. La cascade est portée
+    // par l'ORM et non par la base, pour que les rappels des échéances suivent.
+
     /**
      * @var Collection<int, WeightRecord>
      */
-    #[ORM\OneToMany(targetEntity: WeightRecord::class, mappedBy: 'animal')]
+    #[ORM\OneToMany(targetEntity: WeightRecord::class, mappedBy: 'animal', cascade: ['remove'], orphanRemoval: true)]
     private Collection $weightRecords;
 
     /**
      * @var Collection<int, MedicalEvent>
      */
-    #[ORM\OneToMany(targetEntity: MedicalEvent::class, mappedBy: 'animal')]
+    #[ORM\OneToMany(targetEntity: MedicalEvent::class, mappedBy: 'animal', cascade: ['remove'], orphanRemoval: true)]
     private Collection $medicalEvents;
 
     /**
      * @var Collection<int, MedicalPlan>
      */
-    #[ORM\OneToMany(targetEntity: MedicalPlan::class, mappedBy: 'animal')]
+    #[ORM\OneToMany(targetEntity: MedicalPlan::class, mappedBy: 'animal', cascade: ['remove'], orphanRemoval: true)]
     private Collection $medicalPlans;
 
     public function __construct()
