@@ -1,12 +1,5 @@
 import styles from './ProtectionStatusList.module.css'
-
-function formatDate(iso) {
-  return new Date(iso).toLocaleDateString('fr-FR', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  })
-}
+import { formatDate } from '@/utils/dates'
 
 /** Clés alignées sur les constantes STATUS_* de ProtectionStatus côté API. */
 const STATUS = {

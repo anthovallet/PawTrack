@@ -8,11 +8,7 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import Field from '@/components/ui/Field'
 import Icon from '@/components/ui/Icon'
 import styles from '@/styles/forms.module.css'
-
-// <input type="date"> n'accepte que 'YYYY-MM-DD', l'API renvoie un ISO complet.
-function toDateInput(iso) {
-  return iso ? iso.slice(0, 10) : ''
-}
+import { toDateInput, todayInput } from '@/utils/dates'
 
 /**
  * Formulaire d'un événement médical, en création ou en édition.
@@ -50,7 +46,7 @@ function EventForm({ animalId, animalTypeIri, medicalEvent, onSuccess }) {
       date: toDateInput(medicalEvent?.date),
       description: medicalEvent?.description ?? '',
       isDone: medicalEvent?.isDone ?? false,
-      doneAt: toDateInput(medicalEvent?.doneAt) || new Date().toLocaleDateString('sv-SE'),
+      doneAt: toDateInput(medicalEvent?.doneAt) || todayInput(),
     },
   })
 

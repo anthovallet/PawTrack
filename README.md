@@ -13,16 +13,22 @@ entièrement découplé.
 
 **Disponibles**
 
-- Authentification par JWT stocké en cookie `httpOnly`
+- Inscription, connexion et déconnexion, JWT stocké en cookie `httpOnly`
 - Gestion multi-animaux (espèce, race, sexe, date de naissance)
 - Carnet médical par animal : événements à faire, historique paginé, détection
   des retards
-- Soins récurrents configurables (« tous les 3 mois »)
-- Cloisonnement des données : un utilisateur ne voit que ses animaux
+- Soins récurrents configurables (« tous les 3 mois »), qui génèrent leurs
+  échéances
+- Statut des protections par animal (vaccins, antiparasitaires) : à jour, à
+  renouveler, expirée ou jamais faite
+- Saisie d'une visite : plusieurs échéances validées en une fois
+- Rappels par e-mail à J-7 et J-1, regroupés en un seul message par utilisateur
+- Cloisonnement des données : un utilisateur ne voit et ne modifie que ses
+  animaux
 
 **Prévues**
 
-- Rappels programmés et notifications push
+- Notifications push
 - Export PDF du carnet de santé
 - Partage d'une fiche animal avec un vétérinaire via code temporaire
 
@@ -55,12 +61,16 @@ pawtrack/
 ### Modèle de données
 
 ```
-User ──< Animal ──< MedicalEvent >── MedicalType
-              │            └──< Reminder
-              ├──< MedicalPlan          (soins récurrents)
+User ──< Animal ──< MedicalEvent ──< Reminder
+              │            ├──> MedicalType
+              │            └──> Protection
+              ├──< MedicalPlan ──> Protection   (soins récurrents)
               ├──< WeightRecord
-              └──> AnimalType, Breed    (référentiel)
+              └──> AnimalType, Breed            (référentiel)
 ```
+
+`Protection` est un référentiel en lecture seule, chargé par migration.
+`ProtectionStatus` est une ressource calculée à la volée, sans table.
 
 `Animal` porte un `owner`, et les ressources qui en dépendent héritent de cette
 relation pour les contrôles d'accès.
@@ -85,13 +95,11 @@ JWT_SECRET_KEY=%kernel.project_dir%/config/jwt/private.pem
 JWT_PUBLIC_KEY=%kernel.project_dir%/config/jwt/public.pem
 JWT_PASSPHRASE=<passphrase de votre choix>
 CORS_ALLOW_ORIGIN='^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$'
+MAILER_DSN=smtp://mailpit:1025
 ```
 
-Créer `app/.env` :
-
-```dotenv
-VITE_API_URL=http://localhost:8000
-```
+Le front n'a pas besoin de configuration : `app/.env` pointe déjà sur l'API
+locale.
 
 Démarrer et initialiser :
 
@@ -107,6 +115,32 @@ docker compose exec php php bin/console doctrine:migrations:migrate
 | Front React | http://localhost:5173 |
 | API | http://localhost:8000 |
 | Documentation OpenAPI | http://localhost:8000/api/docs |
+| Mailpit (e-mails de dev) | http://localhost:8025 |
+
+### Traitements planifiés
+
+Trois commandes, à lancer dans cet ordre (l'envoi vers 8 h) :
+
+```bash
+docker compose exec php php bin/console app:plans:run        # échéances des soins récurrents
+docker compose exec php php bin/console app:reminders:sync   # rappels des échéances
+docker compose exec php php bin/console app:reminders:send   # envoi des e-mails dus
+```
+
+Elles sont rejouables sans effet de bord.
+
+### Tests
+
+Les tests d'API utilisent une base dédiée, à créer une fois (`DATABASE_URL`
+dans `api/.env.test.local`) :
+
+```bash
+docker compose exec mysql mysql -uroot -p -e "CREATE DATABASE pawtrack_test; GRANT ALL ON pawtrack_test.* TO 'pawtrack'@'%';"
+docker compose exec php php bin/console doctrine:migrations:migrate --env=test
+docker compose exec php php bin/phpunit
+```
+
+La CI GitHub Actions lance PHPUnit, ESLint et le build du front sur chaque PR.
 
 ---
 
