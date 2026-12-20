@@ -9,10 +9,12 @@ use App\Entity\AnimalType;
 use App\Entity\MedicalEvent;
 use App\Entity\MedicalPlan;
 use App\Entity\MedicalType;
+use App\Entity\Protection;
 use App\Entity\Reminder;
 use App\Entity\User;
 use App\Kernel;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -339,28 +341,42 @@ class ProcessorTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
-    /** `medicalType` n'est pas dans `plan:update` : la valeur envoyée est ignorée. */
-    public function testThePlanTypeCannotChange(): void
+    /** Les champs qui définissent la série sont refusés en 422, pas ignorés. */
+    #[DataProvider('provideLockedFields')]
+    public function testThePlanLockedFieldsCannotChange(string $field): void
     {
         $plan = $this->createPlan();
-        $typeId = $plan->getMedicalType()->getId();
 
-        $this->request('PATCH', "/api/medical_plans/{$plan->getId()}", ['medicalType' => $this->otherMedicalTypeIri()]);
+        $this->request('PATCH', "/api/medical_plans/{$plan->getId()}", [$field => $this->otherValueFor($field)]);
 
-        self::assertResponseIsSuccessful();
-        self::assertSame($typeId, $this->reload($plan)->getMedicalType()->getId());
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame([$field], array_column($this->json()['violations'], 'propertyPath'));
     }
 
     // --- MedicalEventProcessor : échéance issue d'un plan -------------------
 
-    public function testAPlanOccurrenceCannotChangeItsType(): void
+    #[DataProvider('provideLockedFields')]
+    public function testAPlanOccurrenceLockedFieldsCannotChange(string $field): void
     {
         $open = $this->occurrencesOf($this->createPlan())[0];
 
-        $this->request('PATCH', "/api/medical_events/{$open->getId()}", ['medicalType' => $this->otherMedicalTypeIri()]);
+        $this->request('PATCH', "/api/medical_events/{$open->getId()}", [$field => $this->otherValueFor($field)]);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSame(['medicalType'], array_column($this->json()['violations'], 'propertyPath'));
+        self::assertSame([$field], array_column($this->json()['violations'], 'propertyPath'));
+    }
+
+    /**
+     * Les trois champs figés, un par un : le contrôle passe par un getter
+     * construit à partir du nom, une faute de frappe ne doit pas passer.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function provideLockedFields(): iterable
+    {
+        yield 'type' => ['medicalType'];
+        yield 'protection' => ['protection'];
+        yield 'animal' => ['animal'];
     }
 
     /** Le formulaire renvoie le type inchangé avec le reste : ce n'est pas une modification. */
@@ -392,6 +408,36 @@ class ProcessorTest extends WebTestCase
         $first = $this->occurrencesOf($plan)[0];
         $this->request('PATCH', "/api/medical_events/{$first->getId()}", ['isDone' => true, 'doneAt' => $doneAt]);
         self::assertResponseIsSuccessful();
+    }
+
+    /**
+     * Une valeur valide, différente de celle de createPlan() : un autre type,
+     * une protection (le plan n'en a pas), un autre animal du même compte.
+     */
+    private function otherValueFor(string $field): string
+    {
+        return match ($field) {
+            'medicalType' => $this->otherMedicalTypeIri(),
+            'protection' => '/api/protections/'.$this->em()->getRepository(Protection::class)->findOneBy([])->getId(),
+            'animal' => '/api/animals/'.$this->makeAnimal('Degas')->getId(),
+        };
+    }
+
+    private function makeAnimal(string $name): Animal
+    {
+        // Rechargés : find() a pu vider l'EntityManager, et Doctrine refuse de
+        // lier une nouvelle entité à des objets qu'il ne connaît plus.
+        $reference = $this->reload($this->animal);
+        $animal = (new Animal())
+            ->setName($name)
+            ->setGender('F')
+            ->setBirthdate(new \DateTime('2021-01-01'))
+            ->setAnimalType($reference->getAnimalType())
+            ->setOwner($reference->getOwner());
+        $this->em()->persist($animal);
+        $this->em()->flush();
+
+        return $animal;
     }
 
     private function otherMedicalTypeIri(): string

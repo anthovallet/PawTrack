@@ -116,17 +116,13 @@ class WriteAccessTest extends WebTestCase
         self::assertSame('alice@example.com', $this->reload($this->aliceAnimal)->getOwner()->getEmail());
     }
 
-    /**
-     * `animal` n'est plus dans le groupe `plan:update` : la valeur envoyée est
-     * ignorée, que l'animal de destination soit à Bob ou à Alice. Un plan ne
-     * change jamais d'animal, son historique resterait chez le premier.
-     */
     public function testPlanCannotBeMovedToAnotherUsersAnimal(): void
     {
         $plan = $this->makePlan($this->aliceAnimal);
 
         $this->request('PATCH', "/api/medical_plans/{$plan->getId()}", ['animal' => $this->iri($this->bobAnimal)]);
 
+        self::assertResponseStatusCodeSame(403);
         self::assertSame('Vangogh', $this->reload($plan)->getAnimal()->getName());
     }
 

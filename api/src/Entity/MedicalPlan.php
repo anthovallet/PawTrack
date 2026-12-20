@@ -23,14 +23,18 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ApiFilter(SearchFilter::class, properties: ['animal' => 'exact'])]
 #[ApiResource(
     normalizationContext: ['groups' => ['plan:read']],
-    // Pas de groupe d'écriture commun : chaque opération d'écriture déclare le
-    // sien. Sans groupe, API Platform accepterait n'importe quelle propriété
-    // accessible — `medicalEvents` compris, qu'un client pourrait réaffecter.
+    // Sans groupe d'écriture, API Platform accepte n'importe quelle propriété
+    // accessible — `medicalEvents` compris, qu'un client pourrait alors
+    // réaffecter à la main.
+    //
+    // Un seul groupe pour POST et PATCH : les champs figés en modification ne
+    // sont pas retirés du groupe (ils seraient ignorés sans rien dire), ils
+    // sont refusés en 422 par MedicalPlanProcessor.
+    denormalizationContext: ['groups' => ['plan:write']],
     operations: [
         new GetCollection(),
         new Get(security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')"),
         new Post(
-            denormalizationContext: ['groups' => ['plan:create']],
             security: "is_granted('ROLE_USER')",
             // `animal` absent : on laisse passer, la validation (NotNull) répond
             // ensuite en 422. Sans ce garde-fou, l'expression plante en 500.
@@ -40,14 +44,14 @@ use Symfony\Component\Validator\Constraints as Assert;
         // Pas de PUT : il remplace l'objet entier, donc remettrait à zéro le curseur
         // système `lastExecutedAt`. PATCH couvre le besoin.
         //
-        // `plan:update` exclut `animal`, `medicalType` et `protection` : ils
-        // définissent la série, les changer la rendrait incohérente avec son
-        // historique. L'animal ne pouvant plus changer, `security` suffit, plus
-        // besoin de securityPostDenormalize. Le verrou de `startsAt`, lui,
-        // dépend de l'état du plan : il est dans le processor.
+        // `animal` étant dans le groupe d'écriture, les deux contrôles restent
+        // nécessaires : `security` vérifie qu'on possède le plan d'origine,
+        // `securityPostDenormalize` qu'on possède l'animal envoyé. Viser l'animal
+        // d'un autre compte donne donc 403 avant même le processor ; viser un
+        // autre de ses animaux donne 422 (champ figé).
         new Patch(
-            denormalizationContext: ['groups' => ['plan:update']],
             security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
+            securityPostDenormalize: "object.getAnimal() === null or object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
             processor: MedicalPlanProcessor::class,
         ),
         new Delete(
@@ -71,30 +75,30 @@ class MedicalPlan
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
-    #[Groups(['plan:read', 'plan:create', 'plan:update'])]
+    #[Groups(['plan:read', 'plan:write'])]
     #[Assert\NotBlank]
     #[Assert\Length(max: 255)]
     private ?string $name = null;
 
     #[ORM\ManyToOne(inversedBy: 'medicalPlans')]
     #[ORM\JoinColumn(nullable: false)]
-    #[Groups(['plan:read', 'plan:create'])]
+    #[Groups(['plan:read', 'plan:write'])]
     #[Assert\NotNull]
     private ?MedicalType $medicalType = null;
 
     #[ORM\ManyToOne]
-    #[Groups(['plan:read', 'plan:create'])]
+    #[Groups(['plan:read', 'plan:write'])]
     private ?Protection $protection = null;
 
     // Unité de récurrence, combinée à frequencyValue : ('month', 3) => tous les 3 mois.
     #[ORM\Column(length: 255)]
-    #[Groups(['plan:read', 'plan:create', 'plan:update'])]
+    #[Groups(['plan:read', 'plan:write'])]
     #[Assert\NotNull]
     #[Assert\Choice(choices: self::FREQUENCY_UNITS)]
     private ?string $frequency = null;
 
     #[ORM\Column]
-    #[Groups(['plan:read', 'plan:create', 'plan:update'])]
+    #[Groups(['plan:read', 'plan:write'])]
     #[Assert\NotNull]
     #[Assert\Positive]
     // Au-delà, la prochaine échéance pourrait sortir des dates que MySQL sait
@@ -107,7 +111,7 @@ class MedicalPlan
     // dans chaque réponse n'apprendrait rien.
     #[ORM\ManyToOne(inversedBy: 'medicalPlans')]
     #[ORM\JoinColumn(nullable: false)]
-    #[Groups(['plan:create'])]
+    #[Groups(['plan:write'])]
     #[Assert\NotNull]
     private ?Animal $animal = null;
 
@@ -116,7 +120,7 @@ class MedicalPlan
     private ?\DateTimeImmutable $lastExecutedAt = null;
 
     #[ORM\Column()]
-    #[Groups(['plan:read', 'plan:create', 'plan:update'])]
+    #[Groups(['plan:read', 'plan:write'])]
     #[Assert\NotNull]
     private ?\DateTimeImmutable $startsAt = null;
 

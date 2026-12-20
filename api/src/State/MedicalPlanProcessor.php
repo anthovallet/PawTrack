@@ -1,15 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\State;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
-use ApiPlatform\Validator\Exception\ValidationException;
 use App\Entity\MedicalPlan;
 use App\Service\MedicalPlanRunner;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\Validator\ConstraintViolation;
-use Symfony\Component\Validator\ConstraintViolationList;
 
 /**
  * Création et modification d'un soin récurrent.
@@ -18,12 +17,29 @@ use Symfony\Component\Validator\ConstraintViolationList;
  * passage nocturne de `app:plans:run` : une automatisation qui n'affiche rien
  * pendant vingt-quatre heures passe pour cassée.
  *
- * À la modification, l'occurrence ouverte suit le plan (nom, date). Les champs
- * verrouillés en permanence le sont par le groupe `plan:update` ; celui qui ne
- * l'est que selon l'état du plan, `startsAt`, l'est ici.
+ * À la modification, l'occurrence ouverte suit le plan (nom, date), et les
+ * champs qui définissent la série sont refusés en 422 s'ils changent.
  */
 class MedicalPlanProcessor implements ProcessorInterface
 {
+    /**
+     * Champs qui définissent la série : les changer la rendrait incohérente
+     * avec son historique.
+     */
+    private const LOCKED_FIELDS = [
+        'medicalType' => 'Le type ne peut pas changer : il définit le soin récurrent.',
+        'protection' => 'La protection ne peut pas changer : elle définit le soin récurrent.',
+        'animal' => "L'animal ne peut pas changer : son historique resterait chez le premier.",
+    ];
+
+    /**
+     * Une fois le plan réalisé, la série s'ancre sur `lastExecutedAt` et
+     * `startsAt` n'est plus jamais lu : le modifier n'aurait aucun effet.
+     */
+    private const STARTS_AT_LOCKED = [
+        'startsAt' => 'La première échéance ne peut plus changer : le soin a déjà été réalisé.',
+    ];
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly MedicalPlanRunner $runner,
@@ -36,11 +52,12 @@ class MedicalPlanProcessor implements ProcessorInterface
         $previous = $context['previous_data'] ?? null;
 
         if ($previous instanceof MedicalPlan) {
-            $this->assertStartsAtIsStillEditable($previous, $data);
+            $locked = null === $previous->getLastExecutedAt()
+                ? self::LOCKED_FIELDS
+                : self::LOCKED_FIELDS + self::STARTS_AT_LOCKED;
+            LockedFields::assertUnchanged($previous, $data, $locked);
 
-            // `!=` et non `!==` sur les dates : `===` compare l'instance, et le
-            // formulaire renvoie toujours `startsAt`, dénormalisé en un nouvel
-            // objet. La même date passerait pour une modification.
+            // `!=` et non `!==` sur les dates : voir LockedFields::differ().
             $this->runner->applyPlanChanges(
                 $data,
                 rename: $previous->getName() !== $data->getName(),
@@ -59,30 +76,5 @@ class MedicalPlanProcessor implements ProcessorInterface
         $this->em->flush();
 
         return $data;
-    }
-
-    /**
-     * Une fois le plan réalisé, la série s'ancre sur `lastExecutedAt` et
-     * `startsAt` n'est plus jamais lu : le modifier n'aurait aucun effet.
-     * Mieux vaut un refus explicite qu'une modification qui ne fait rien.
-     */
-    private function assertStartsAtIsStillEditable(MedicalPlan $previous, MedicalPlan $plan): void
-    {
-        if (null === $previous->getLastExecutedAt() || $previous->getStartsAt() == $plan->getStartsAt()) {
-            return;
-        }
-
-        // Une ValidationException plutôt qu'une simple 422 : la réponse porte
-        // des `violations`, que le front place sous le champ concerné.
-        throw new ValidationException(new ConstraintViolationList([
-            new ConstraintViolation(
-                'La première échéance ne peut plus changer : le soin a déjà été réalisé.',
-                null,
-                [],
-                $plan,
-                'startsAt',
-                $plan->getStartsAt(),
-            ),
-        ]));
     }
 }

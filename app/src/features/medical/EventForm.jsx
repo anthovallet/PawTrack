@@ -92,8 +92,10 @@ function EventForm({ animalId, animalTypeIri, medicalEvent, onSuccess }) {
       ...(!fromPlan && {
         medicalType: `/api/medical_types/${data.medicalType}`,
         protection: data.protection ? `/api/protections/${data.protection}` : null,
-        animal: `/api/animals/${animalId}`,
       }),
+      // L'animal ne se choisit pas dans ce formulaire : il vient de la fiche, et
+      // n'a de sens qu'à la création. Comme dans PlanForm.
+      ...(!isEdit && { animal: `/api/animals/${animalId}` }),
       date: data.date,
       isDone: data.isDone,
       // Chaîne vide → null : on efface la valeur côté API plutôt que d'y
