@@ -4,11 +4,14 @@ namespace App\State;
 
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
+use ApiPlatform\Validator\Exception\ValidationException;
 use App\Entity\MedicalEvent;
 use App\Service\MedicalPlanRunner;
 use App\Service\ReminderScheduler;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Validator\ConstraintViolation;
+use Symfony\Component\Validator\ConstraintViolationList;
 
 /**
  * Renseigne côté serveur les champs qui ne peuvent pas être confiés au client :
@@ -25,8 +28,26 @@ class MedicalEventProcessor implements ProcessorInterface
     ) {
     }
 
+    /**
+     * Champs qu'une échéance engendrée par un plan tient de lui : les changer la
+     * sortirait de sa série tout en la laissant rattachée au plan.
+     *
+     * @var array<string, string> propriété => libellé de l'erreur
+     */
+    private const PLAN_LOCKED_FIELDS = [
+        'medicalType' => 'Le type est fixé par le soin récurrent dont cette échéance est issue.',
+        'protection' => 'La protection est fixée par le soin récurrent dont cette échéance est issue.',
+        'animal' => "L'animal est fixé par le soin récurrent dont cette échéance est issue.",
+    ];
+
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): MedicalEvent
     {
+        // Copie prise avant dénormalisation : absente à la création.
+        $previous = $context['previous_data'] ?? null;
+        if ($previous instanceof MedicalEvent && null !== $previous->getMedicalPlan()) {
+            $this->assertPlanLockedFieldsUnchanged($previous, $data);
+        }
+
         // Uniquement à la création : sur un PATCH, l'objet dénormalisé est
         // l'entité existante, dont l'auteur d'origine doit être préservé.
         if (null === $data->getCreatedBy()) {
@@ -63,5 +84,30 @@ class MedicalEventProcessor implements ProcessorInterface
         }
 
         return $data;
+    }
+
+    /**
+     * Refuse en 422, avec une violation par champ, toute modification d'un
+     * champ tenu du plan. La date prévue reste libre : reporter un rendez-vous
+     * est un usage normal, et la série s'ancre sur `doneAt`, pas sur elle.
+     */
+    private function assertPlanLockedFieldsUnchanged(MedicalEvent $previous, MedicalEvent $event): void
+    {
+        $violations = new ConstraintViolationList();
+
+        foreach (self::PLAN_LOCKED_FIELDS as $field => $message) {
+            $getter = 'get'.ucfirst($field);
+
+            // `!==` convient ici, contrairement aux dates : ce sont des entités,
+            // et l'identity map de Doctrine renvoie la même instance pour une
+            // même ligne, que le client ait renvoyé l'IRI ou non.
+            if ($previous->$getter() !== $event->$getter()) {
+                $violations->add(new ConstraintViolation($message, null, [], $event, $field, null));
+            }
+        }
+
+        if (\count($violations) > 0) {
+            throw new ValidationException($violations);
+        }
     }
 }

@@ -10,6 +10,8 @@ import Icon from '@/components/ui/Icon'
 import styles from '@/styles/forms.module.css'
 import { toDateInput, todayInput } from '@/utils/dates'
 
+const PLAN_LOCKED_HINT = 'Fixé par le soin récurrent dont cette échéance est issue.'
+
 /**
  * Formulaire d'un événement médical, en création ou en édition.
  *
@@ -24,6 +26,10 @@ import { toDateInput, todayInput } from '@/utils/dates'
  */
 function EventForm({ animalId, animalTypeIri, medicalEvent, onSuccess }) {
   const isEdit = Boolean(medicalEvent)
+
+  // Une échéance engendrée par un soin récurrent tient de lui son type et sa
+  // protection : l'API refuse de les changer (422), on les verrouille ici aussi.
+  const fromPlan = Boolean(medicalEvent?.medicalPlan)
 
   // La confirmation remplace le formulaire dans la modale déjà ouverte, plutôt
   // que d'en empiler une seconde.
@@ -81,9 +87,13 @@ function EventForm({ animalId, animalTypeIri, medicalEvent, onSuccess }) {
   function onSubmit(data) {
     mutate({
       name: data.name,
-      medicalType: `/api/medical_types/${data.medicalType}`,
-      protection: data.protection ? `/api/protections/${data.protection}` : null,
-      animal: `/api/animals/${animalId}`,
+      // Champs verrouillés : `disabled` les rend `undefined` à la soumission,
+      // on ne les envoie donc pas. Le PATCH les laisse alors inchangés.
+      ...(!fromPlan && {
+        medicalType: `/api/medical_types/${data.medicalType}`,
+        protection: data.protection ? `/api/protections/${data.protection}` : null,
+        animal: `/api/animals/${animalId}`,
+      }),
       date: data.date,
       isDone: data.isDone,
       // Chaîne vide → null : on efface la valeur côté API plutôt que d'y
@@ -121,8 +131,8 @@ function EventForm({ animalId, animalTypeIri, medicalEvent, onSuccess }) {
         />
       </Field>
 
-      <Field label="Type" error={errors.medicalType}>
-        <select {...register('medicalType', { required: 'Choisis un type' })}>
+      <Field label="Type" error={errors.medicalType} hint={fromPlan ? PLAN_LOCKED_HINT : undefined}>
+        <select {...register('medicalType', { required: 'Choisis un type', disabled: fromPlan })}>
           <option value="">— Choisir —</option>
           {types.map((type) => (
             <option key={type.id} value={type.id}>
@@ -135,9 +145,9 @@ function EventForm({ animalId, animalTypeIri, medicalEvent, onSuccess }) {
       <Field
         label="Protection (facultatif)"
         error={errors.protection}
-        hint={selectedProtection?.description}
+        hint={fromPlan ? PLAN_LOCKED_HINT : selectedProtection?.description}
       >
-        <select {...register('protection')}>
+        <select {...register('protection', { disabled: fromPlan })}>
           <option value="">— Aucune —</option>
           {protections.map((protection) => (
             <option key={protection.id} value={protection.id}>

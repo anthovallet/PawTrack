@@ -351,6 +351,42 @@ class ProcessorTest extends WebTestCase
         self::assertSame($typeId, $this->reload($plan)->getMedicalType()->getId());
     }
 
+    // --- MedicalEventProcessor : échéance issue d'un plan -------------------
+
+    public function testAPlanOccurrenceCannotChangeItsType(): void
+    {
+        $open = $this->occurrencesOf($this->createPlan())[0];
+
+        $this->request('PATCH', "/api/medical_events/{$open->getId()}", ['medicalType' => $this->otherMedicalTypeIri()]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(['medicalType'], array_column($this->json()['violations'], 'propertyPath'));
+    }
+
+    /** Le formulaire renvoie le type inchangé avec le reste : ce n'est pas une modification. */
+    public function testAPlanOccurrenceAcceptsItsOwnTypeAndANewDate(): void
+    {
+        $open = $this->occurrencesOf($this->createPlan())[0];
+
+        $this->request('PATCH', "/api/medical_events/{$open->getId()}", [
+            'medicalType' => $this->medicalTypeIri(),
+            'animal' => "/api/animals/{$this->animal->getId()}",
+            'date' => '2030-12-20',
+        ]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('2030-12-20', $this->reload($open)->getDate()->format('Y-m-d'));
+    }
+
+    public function testAManualEventCanChangeItsType(): void
+    {
+        $event = $this->createEvent();
+
+        $this->request('PATCH', "/api/medical_events/{$event->getId()}", ['medicalType' => $this->otherMedicalTypeIri()]);
+
+        self::assertResponseIsSuccessful();
+    }
+
     private function markFirstOccurrenceDone(MedicalPlan $plan, string $doneAt): void
     {
         $first = $this->occurrencesOf($plan)[0];
