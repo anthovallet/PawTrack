@@ -94,6 +94,37 @@ class MedicalPlanRunner
     }
 
     /**
+     * Reporte une modification du plan sur son occurrence ouverte, sans flush.
+     *
+     * Seule l'occurrence ouverte suit le plan : les échéances faites sont de
+     * l'historique, on n'y touche jamais. Chaque report n'a lieu que si le
+     * champ du plan a changé : une échéance reportée à la main par
+     * l'utilisateur garde sa date quand on ne fait que renommer le plan.
+     *
+     * @param bool $rename     le nom du plan a changé
+     * @param bool $reschedule la fréquence ou la première échéance a changé
+     */
+    public function applyPlanChanges(MedicalPlan $plan, bool $rename, bool $reschedule): void
+    {
+        foreach ($plan->getMedicalEvents() as $event) {
+            if ($event->isDone()) {
+                continue;
+            }
+
+            if ($rename) {
+                $event->setName($plan->getName());
+            }
+
+            if ($reschedule) {
+                $event->setDate($this->nextDueDate($plan));
+                // Les rappels en attente suivent la nouvelle date ; ceux déjà
+                // envoyés ne bougent pas, c'est le scheduler qui y veille.
+                $this->reminderScheduler->sync($event);
+            }
+        }
+    }
+
+    /**
      * Date de la prochaine échéance : le dernier passage décalé de la fréquence.
      *
      * Un plan jamais exécuté est dû immédiatement — sans quoi une automatisation
