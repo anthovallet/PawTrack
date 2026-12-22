@@ -90,6 +90,10 @@ function AnimalDetail() {
     refetchTodo()
     refetchHistory()
     refetchStatuses()
+    // Cocher une échéance issue d'un plan fait avancer son `lastExecutedAt`
+    // côté serveur : sans ce rechargement, le formulaire du plan laisserait
+    // « Première échéance le » modifiable alors que l'API la refuse.
+    refetchPlans()
   }
 
   // Créer, modifier ou supprimer un plan touche aussi ce que le serveur en
