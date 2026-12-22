@@ -20,7 +20,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * À la modification, l'occurrence ouverte suit le plan (nom, date), et les
  * champs qui définissent la série sont refusés en 422 s'ils changent.
  */
-class MedicalPlanProcessor implements ProcessorInterface
+final class MedicalPlanProcessor implements ProcessorInterface
 {
     /**
      * Champs qui définissent la série : les changer la rendrait incohérente
@@ -41,6 +41,7 @@ class MedicalPlanProcessor implements ProcessorInterface
     ];
 
     public function __construct(
+        private readonly LockedFields $lockedFields,
         private readonly EntityManagerInterface $em,
         private readonly MedicalPlanRunner $runner,
     ) {
@@ -55,7 +56,7 @@ class MedicalPlanProcessor implements ProcessorInterface
             $locked = null === $previous->getLastExecutedAt()
                 ? self::LOCKED_FIELDS
                 : self::LOCKED_FIELDS + self::STARTS_AT_LOCKED;
-            LockedFields::assertUnchanged($previous, $data, $locked);
+            $this->lockedFields->assertUnchanged($previous, $data, $locked);
 
             // `!=` et non `!==` sur les dates : voir LockedFields::differ().
             $this->runner->applyPlanChanges(

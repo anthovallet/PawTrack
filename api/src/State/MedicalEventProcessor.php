@@ -17,9 +17,10 @@ use Symfony\Bundle\SecurityBundle\Security;
  * `createdBy` (donnée de sécurité) et `doneAt` (dérivée de `isDone`), puis fait
  * avancer le soin récurrent dont l'événement est issu.
  */
-class MedicalEventProcessor implements ProcessorInterface
+final class MedicalEventProcessor implements ProcessorInterface
 {
     public function __construct(
+        private readonly LockedFields $lockedFields,
         private readonly EntityManagerInterface $em,
         private readonly Security $security,
         private readonly MedicalPlanRunner $planRunner,
@@ -46,7 +47,7 @@ class MedicalEventProcessor implements ProcessorInterface
         if ($previous instanceof MedicalEvent && null !== $previous->getMedicalPlan()) {
             // La date prévue reste libre : reporter un rendez-vous est un usage
             // normal, et la série s'ancre sur `doneAt`, pas sur elle.
-            LockedFields::assertUnchanged($previous, $data, self::PLAN_LOCKED_FIELDS);
+            $this->lockedFields->assertUnchanged($previous, $data, self::PLAN_LOCKED_FIELDS);
         }
 
         // Uniquement à la création : sur un PATCH, l'objet dénormalisé est

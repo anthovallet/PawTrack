@@ -23,7 +23,7 @@ const LOCKED_HINT = 'Fixé à la création du soin récurrent.'
  * Formulaire d'un soin récurrent (MedicalPlan), en création ou en édition.
  *
  * En édition, le type et la protection sont verrouillés : ils définissent la
- * série, et l'API les ignore de toute façon (groupe `plan:update`). La première
+ * série, et l'API refuse de les changer (422, MedicalPlanProcessor). La première
  * échéance l'est aussi dès que le soin a été réalisé une fois.
  *
  * @param {{

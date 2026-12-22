@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\State;
 
 use ApiPlatform\Validator\Exception\ValidationException;
+use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 use Symfony\Component\Validator\ConstraintViolation;
 use Symfony\Component\Validator\ConstraintViolationList;
 
@@ -18,19 +19,25 @@ use Symfony\Component\Validator\ConstraintViolationList;
  */
 final class LockedFields
 {
+    public function __construct(
+        // Lit la propriété par son getter, quel que soit son préfixe (get, is,
+        // has) : pas de nom de méthode reconstruit à la main.
+        private readonly PropertyAccessorInterface $propertyAccessor,
+    ) {
+    }
+
     /**
      * @param array<string, string> $messages propriété => message d'erreur
      *
      * @throws ValidationException une violation par champ modifié
      */
-    public static function assertUnchanged(object $previous, object $current, array $messages): void
+    public function assertUnchanged(object $previous, object $current, array $messages): void
     {
         $violations = new ConstraintViolationList();
 
         foreach ($messages as $field => $message) {
-            $getter = 'get'.ucfirst($field);
-            $before = $previous->$getter();
-            $after = $current->$getter();
+            $before = $this->propertyAccessor->getValue($previous, $field);
+            $after = $this->propertyAccessor->getValue($current, $field);
 
             if (self::differ($before, $after)) {
                 $violations->add(new ConstraintViolation($message, null, [], $current, $field, $after));
