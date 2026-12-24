@@ -1,0 +1,39 @@
+.list {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  /* Recouvre le filet de .list : le trait de l'onglet actif le remplace. */
+  margin-bottom: -1px;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.tab:hover {
+  color: var(--text-h);
+}
+
+/* L'attribut ARIA sert aussi d'accroche au style : l'état visuel et l'état
+   annoncé aux lecteurs d'écran ne peuvent pas diverger. */
+.tab[aria-selected='true'] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
