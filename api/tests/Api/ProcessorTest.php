@@ -9,9 +9,12 @@ use App\Entity\AnimalType;
 use App\Entity\MedicalEvent;
 use App\Entity\MedicalPlan;
 use App\Entity\MedicalType;
+use App\Entity\Protection;
+use App\Entity\Reminder;
 use App\Entity\User;
 use App\Kernel;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -228,6 +231,224 @@ class ProcessorTest extends WebTestCase
     }
 
     /**
+     * Supprimer un plan supprime son occurrence ouverte (et ses rappels en
+     * attente), mais garde les échéances faites : c'est l'historique du carnet.
+     * Elles deviennent des échéances sans plan, comme une saisie manuelle.
+     */
+    public function testDeletingAPlanKeepsItsHistoryAndRemovesItsOpenOccurrence(): void
+    {
+        $plan = $this->createPlan();
+        $done = $this->occurrencesOf($plan)[0];
+        $this->request('PATCH', "/api/medical_events/{$done->getId()}", ['isDone' => true, 'doneAt' => '2030-12-15']);
+
+        // La suivante, engendrée par le processor, porte ses rappels J-7 et J-1.
+        $open = $this->occurrencesOf($this->reload($plan))[1];
+        $reminderIds = array_map(static fn (Reminder $r): int => $r->getId(), $open->getReminders()->toArray());
+        self::assertCount(2, $reminderIds);
+
+        $this->request('DELETE', "/api/medical_plans/{$plan->getId()}", []);
+
+        self::assertResponseStatusCodeSame(204);
+        $this->em()->clear();
+        self::assertNull($this->em()->find(MedicalPlan::class, $plan->getId()));
+        self::assertNull($this->em()->find(MedicalEvent::class, $open->getId()), "L'occurrence ouverte part avec le plan.");
+        foreach ($reminderIds as $id) {
+            self::assertNull($this->em()->find(Reminder::class, $id), 'Ses rappels en attente aussi.');
+        }
+
+        $done = $this->find(MedicalEvent::class, $done->getId());
+        self::assertNull($done->getMedicalPlan(), "L'échéance faite reste, détachée du plan.");
+    }
+
+    // --- MedicalPlanProcessor : modification d'un plan ----------------------
+
+    /** Seule l'occurrence ouverte suit le plan : l'historique ne bouge pas. */
+    public function testRenamingAPlanRenamesOnlyItsOpenOccurrence(): void
+    {
+        $plan = $this->createPlan();
+        $this->markFirstOccurrenceDone($plan, '2030-12-15');
+
+        $this->request('PATCH', "/api/medical_plans/{$plan->getId()}", ['name' => 'Vermifuge']);
+
+        self::assertResponseIsSuccessful();
+        [$done, $open] = $this->occurrencesOf($this->reload($plan));
+        self::assertSame('Antiparasitaire', $done->getName());
+        self::assertSame('Vermifuge', $open->getName());
+    }
+
+    /** Faite le 15/12, tous les 3 mois → 15/03 ; passée à 1 mois → 15/01, rappels compris. */
+    public function testChangingTheFrequencyReschedulesTheOpenOccurrence(): void
+    {
+        $plan = $this->createPlan();
+        $this->markFirstOccurrenceDone($plan, '2030-12-15');
+
+        $this->request('PATCH', "/api/medical_plans/{$plan->getId()}", ['frequencyValue' => 1]);
+
+        self::assertResponseIsSuccessful();
+        $open = $this->occurrencesOf($this->reload($plan))[1];
+        self::assertSame('2031-01-15', $open->getDate()->format('Y-m-d'));
+        self::assertSame(['2031-01-08 08:00', '2031-01-14 08:00'], $this->pendingReminderDates($open));
+    }
+
+    /** Une échéance reportée à la main garde sa date quand on renomme le plan. */
+    public function testRenamingAPlanKeepsAManuallyMovedDate(): void
+    {
+        $plan = $this->createPlan();
+        $open = $this->occurrencesOf($plan)[0];
+        $this->request('PATCH', "/api/medical_events/{$open->getId()}", ['date' => '2030-12-20']);
+        self::assertResponseIsSuccessful();
+
+        $this->request('PATCH', "/api/medical_plans/{$plan->getId()}", ['name' => 'Vermifuge']);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('2030-12-20', $this->reload($open)->getDate()->format('Y-m-d'));
+    }
+
+    public function testStartsAtCanChangeUntilThePlanIsFirstDone(): void
+    {
+        $plan = $this->createPlan();
+
+        $this->request('PATCH', "/api/medical_plans/{$plan->getId()}", ['startsAt' => '2031-01-10']);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('2031-01-10', $this->occurrencesOf($this->reload($plan))[0]->getDate()->format('Y-m-d'));
+    }
+
+    /** Après une réalisation, la série s'ancre sur lastExecutedAt : startsAt ne sert plus. */
+    public function testStartsAtIsLockedOnceThePlanWasDone(): void
+    {
+        $plan = $this->createPlan();
+        $this->markFirstOccurrenceDone($plan, '2030-12-15');
+
+        $this->request('PATCH', "/api/medical_plans/{$plan->getId()}", ['startsAt' => '2031-01-10']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(['startsAt'], array_column($this->json()['violations'], 'propertyPath'));
+        self::assertSame('2030-12-01', $this->reload($plan)->getStartsAt()->format('Y-m-d'));
+    }
+
+    /**
+     * Le formulaire renvoie tous ses champs : la même date, dénormalisée en un
+     * nouvel objet, ne doit pas passer pour une modification (piège du `===`).
+     */
+    public function testResendingTheSameStartsAtIsNotAChange(): void
+    {
+        $plan = $this->createPlan();
+        $this->markFirstOccurrenceDone($plan, '2030-12-15');
+
+        $this->request('PATCH', "/api/medical_plans/{$plan->getId()}", ['name' => 'Vermifuge', 'startsAt' => '2030-12-01']);
+
+        self::assertResponseIsSuccessful();
+    }
+
+    /** Les champs qui définissent la série sont refusés en 422, pas ignorés. */
+    #[DataProvider('provideLockedFields')]
+    public function testThePlanLockedFieldsCannotChange(string $field): void
+    {
+        $plan = $this->createPlan();
+
+        $this->request('PATCH', "/api/medical_plans/{$plan->getId()}", [$field => $this->otherValueFor($field)]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame([$field], array_column($this->json()['violations'], 'propertyPath'));
+    }
+
+    // --- MedicalEventProcessor : échéance issue d'un plan -------------------
+
+    #[DataProvider('provideLockedFields')]
+    public function testAPlanOccurrenceLockedFieldsCannotChange(string $field): void
+    {
+        $open = $this->occurrencesOf($this->createPlan())[0];
+
+        $this->request('PATCH', "/api/medical_events/{$open->getId()}", [$field => $this->otherValueFor($field)]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame([$field], array_column($this->json()['violations'], 'propertyPath'));
+    }
+
+    /**
+     * Les trois champs figés, un par un : le contrôle passe par un getter
+     * construit à partir du nom, une faute de frappe ne doit pas passer.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function provideLockedFields(): iterable
+    {
+        yield 'type' => ['medicalType'];
+        yield 'protection' => ['protection'];
+        yield 'animal' => ['animal'];
+    }
+
+    /** Le formulaire renvoie le type inchangé avec le reste : ce n'est pas une modification. */
+    public function testAPlanOccurrenceAcceptsItsOwnTypeAndANewDate(): void
+    {
+        $open = $this->occurrencesOf($this->createPlan())[0];
+
+        $this->request('PATCH', "/api/medical_events/{$open->getId()}", [
+            'medicalType' => $this->medicalTypeIri(),
+            'animal' => "/api/animals/{$this->animal->getId()}",
+            'date' => '2030-12-20',
+        ]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('2030-12-20', $this->reload($open)->getDate()->format('Y-m-d'));
+    }
+
+    public function testAManualEventCanChangeItsType(): void
+    {
+        $event = $this->createEvent();
+
+        $this->request('PATCH', "/api/medical_events/{$event->getId()}", ['medicalType' => $this->otherMedicalTypeIri()]);
+
+        self::assertResponseIsSuccessful();
+    }
+
+    private function markFirstOccurrenceDone(MedicalPlan $plan, string $doneAt): void
+    {
+        $first = $this->occurrencesOf($plan)[0];
+        $this->request('PATCH', "/api/medical_events/{$first->getId()}", ['isDone' => true, 'doneAt' => $doneAt]);
+        self::assertResponseIsSuccessful();
+    }
+
+    /**
+     * Une valeur valide, différente de celle de createPlan() : un autre type,
+     * une protection (le plan n'en a pas), un autre animal du même compte.
+     */
+    private function otherValueFor(string $field): string
+    {
+        return match ($field) {
+            'medicalType' => $this->otherMedicalTypeIri(),
+            'protection' => '/api/protections/'.$this->em()->getRepository(Protection::class)->findOneBy([])->getId(),
+            'animal' => '/api/animals/'.$this->makeAnimal('Degas')->getId(),
+        };
+    }
+
+    private function makeAnimal(string $name): Animal
+    {
+        // Rechargés : find() a pu vider l'EntityManager, et Doctrine refuse de
+        // lier une nouvelle entité à des objets qu'il ne connaît plus.
+        $reference = $this->reload($this->animal);
+        $animal = (new Animal())
+            ->setName($name)
+            ->setGender('F')
+            ->setBirthdate(new \DateTime('2021-01-01'))
+            ->setAnimalType($reference->getAnimalType())
+            ->setOwner($reference->getOwner());
+        $this->em()->persist($animal);
+        $this->em()->flush();
+
+        return $animal;
+    }
+
+    private function otherMedicalTypeIri(): string
+    {
+        $types = $this->em()->getRepository(MedicalType::class)->findBy([], ['id' => 'ASC'], 2);
+        self::assertCount(2, $types, 'Il faut au moins deux types médicaux en base de test.');
+
+        return '/api/medical_types/'.$types[1]->getId();
+    }
+
+    /**
      * Crée une échéance par l'API, puis la relit en base.
      *
      * @param array<string, mixed> $override
@@ -336,7 +557,8 @@ class ProcessorTest extends WebTestCase
 
     private function medicalTypeIri(): string
     {
-        return '/api/medical_types/'.$this->em()->getRepository(MedicalType::class)->findOneBy([])->getId();
+        // Ordre explicite : otherMedicalTypeIri() doit toujours désigner un autre type.
+        return '/api/medical_types/'.$this->em()->getRepository(MedicalType::class)->findOneBy([], ['id' => 'ASC'])->getId();
     }
 
     /** @param list<string> $roles */

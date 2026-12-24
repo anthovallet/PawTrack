@@ -11,6 +11,7 @@ use ApiPlatform\Metadata\Post;
 use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
 use ApiPlatform\Metadata\ApiFilter;
 use App\Repository\MedicalPlanRepository;
+use App\State\MedicalPlanDeleteProcessor;
 use App\State\MedicalPlanProcessor;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -25,6 +26,10 @@ use Symfony\Component\Validator\Constraints as Assert;
     // Sans groupe d'écriture, API Platform accepte n'importe quelle propriété
     // accessible — `medicalEvents` compris, qu'un client pourrait alors
     // réaffecter à la main.
+    //
+    // Un seul groupe pour POST et PATCH : les champs figés en modification ne
+    // sont pas retirés du groupe (ils seraient ignorés sans rien dire), ils
+    // sont refusés en 422 par MedicalPlanProcessor.
     denormalizationContext: ['groups' => ['plan:write']],
     operations: [
         new GetCollection(),
@@ -39,14 +44,20 @@ use Symfony\Component\Validator\Constraints as Assert;
         // Pas de PUT : il remplace l'objet entier, donc remettrait à zéro le curseur
         // système `lastExecutedAt`. PATCH couvre le besoin.
         //
-        // `animal` étant modifiable, les deux contrôles sont nécessaires :
-        // `security` vérifie qu'on possède le plan d'origine,
-        // `securityPostDenormalize` qu'on possède aussi l'animal de destination.
+        // `animal` étant dans le groupe d'écriture, les deux contrôles restent
+        // nécessaires : `security` vérifie qu'on possède le plan d'origine,
+        // `securityPostDenormalize` qu'on possède l'animal envoyé. Viser l'animal
+        // d'un autre compte donne donc 403 avant même le processor ; viser un
+        // autre de ses animaux donne 422 (champ figé).
         new Patch(
             security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
             securityPostDenormalize: "object.getAnimal() === null or object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
+            processor: MedicalPlanProcessor::class,
         ),
-        new Delete(security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')"),
+        new Delete(
+            security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')",
+            processor: MedicalPlanDeleteProcessor::class,
+        ),
     ]
 )]
 class MedicalPlan

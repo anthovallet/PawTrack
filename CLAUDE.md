@@ -216,6 +216,8 @@ API
 - [x] Tests des providers, processors et extensions : lectures (#17), processors (#18), statuts de protection
 - [x] Retirer `PUT` de l'API : il remplace l'objet entier et aucun client ne s'en sert
 - [x] Trancher l'unité de `WeightRecord.weight` : grammes, en `int`
+- [ ] Mettre à jour les correctifs dans les contraintes actuelles (`composer update`)
+  et vérifier `composer audit` : 109 alertes de sécurité relevées en décembre 2026
 
 Frontend
 
@@ -223,7 +225,7 @@ Frontend
 - [ ] Revoir tout le design en fin de projet, pour une identité moins générique
 - [ ] Compléter l'accueil : suivi du poids, notifications, gestion de la récurrence
 - [x] Édition et suppression d'un animal
-- [ ] Édition et suppression d'un soin récurrent
+- [x] Édition et suppression d'un soin récurrent
 - [ ] Courbe de poids (SVG fait main), avec la réorganisation de la fiche animal :
   une card « Carnet » à onglets À faire / Historique, la courbe en dessous
 - [x] Factoriser le formatage des dates dans `utils/dates.js`
@@ -233,6 +235,14 @@ Dépôt
 
 - [x] Mettre à jour le README : les rappels y sont encore « prévus »
 - [ ] Publier `dev` sur `master`, resté au commit initial
+
+### Montée de version
+
+- [ ] Symfony 8 : supprimer les dépréciations signalées en 7.4, puis passer les
+  contraintes en `8.*`. 7.4 est une LTS (sécurité jusqu'en novembre 2029) : pas
+  d'urgence. PHP 8.4, le minimum de Symfony 8, est déjà en place.
+- [ ] API Platform 5, en suivant son guide de migration (groupes, processors,
+  extensions)
 
 ### Mise en production
 

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\State;
 
 use ApiPlatform\Metadata\Operation;
@@ -15,9 +17,10 @@ use Symfony\Bundle\SecurityBundle\Security;
  * `createdBy` (donnée de sécurité) et `doneAt` (dérivée de `isDone`), puis fait
  * avancer le soin récurrent dont l'événement est issu.
  */
-class MedicalEventProcessor implements ProcessorInterface
+final class MedicalEventProcessor implements ProcessorInterface
 {
     public function __construct(
+        private readonly LockedFields $lockedFields,
         private readonly EntityManagerInterface $em,
         private readonly Security $security,
         private readonly MedicalPlanRunner $planRunner,
@@ -25,8 +28,28 @@ class MedicalEventProcessor implements ProcessorInterface
     ) {
     }
 
+    /**
+     * Champs qu'une échéance engendrée par un plan tient de lui : les changer la
+     * sortirait de sa série tout en la laissant rattachée au plan.
+     *
+     * @var array<string, string> propriété => libellé de l'erreur
+     */
+    private const PLAN_LOCKED_FIELDS = [
+        'medicalType' => 'Le type est fixé par le soin récurrent dont cette échéance est issue.',
+        'protection' => 'La protection est fixée par le soin récurrent dont cette échéance est issue.',
+        'animal' => "L'animal est fixé par le soin récurrent dont cette échéance est issue.",
+    ];
+
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): MedicalEvent
     {
+        // Copie prise avant dénormalisation : absente à la création.
+        $previous = $context['previous_data'] ?? null;
+        if ($previous instanceof MedicalEvent && null !== $previous->getMedicalPlan()) {
+            // La date prévue reste libre : reporter un rendez-vous est un usage
+            // normal, et la série s'ancre sur `doneAt`, pas sur elle.
+            $this->lockedFields->assertUnchanged($previous, $data, self::PLAN_LOCKED_FIELDS);
+        }
+
         // Uniquement à la création : sur un PATCH, l'objet dénormalisé est
         // l'entité existante, dont l'auteur d'origine doit être préservé.
         if (null === $data->getCreatedBy()) {

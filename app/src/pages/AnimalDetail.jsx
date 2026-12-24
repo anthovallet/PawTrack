@@ -53,6 +53,7 @@ function AnimalDetail() {
   //   { kind: 'medicalEvent' }                    → création d'un événement
   //   { kind: 'medicalEvent', medicalEvent: {…} } → édition de cet événement
   //   { kind: 'medicalPlan' }                     → création d'une automatisation
+  //   { kind: 'medicalPlan', medicalPlan: {…} }   → édition de cette automatisation
   //   { kind: 'animal' }                          → édition de l'animal
   const [modal, setModal] = useState(null)
 
@@ -88,6 +89,21 @@ function AnimalDetail() {
     setModal(null)
     refetchTodo()
     refetchHistory()
+    refetchStatuses()
+    // Cocher une échéance issue d'un plan fait avancer son `lastExecutedAt`
+    // côté serveur : sans ce rechargement, le formulaire du plan laisserait
+    // « Première échéance le » modifiable alors que l'API la refuse.
+    refetchPlans()
+  }
+
+  // Créer, modifier ou supprimer un plan touche aussi ce que le serveur en
+  // dérive : son échéance ouverte (créée, renommée, décalée ou supprimée avec
+  // lui) et le statut des protections, où la fréquence du plan prime sur la
+  // durée par défaut.
+  function handlePlanChanged() {
+    setModal(null)
+    refetchPlans()
+    refetchTodo()
     refetchStatuses()
   }
 
@@ -210,7 +226,10 @@ function AnimalDetail() {
               emptyLabel="Aucune automatisation configurée."
               errorLabel="Impossible de charger les automatisations."
             >
-              <MedicalPlanList plans={plans} />
+              <MedicalPlanList
+                plans={plans}
+                onSelect={(medicalPlan) => setModal({ kind: 'medicalPlan', medicalPlan })}
+              />
             </AsyncSection>
           </Card>
 
@@ -272,19 +291,16 @@ function AnimalDetail() {
         </Modal>
       )}
       {modal?.kind === 'medicalPlan' && (
-        <Modal title="Ajouter une automatisation" onClose={() => setModal(null)}>
+        <Modal
+          title={modal.medicalPlan ? "Modifier l'automatisation" : 'Ajouter une automatisation'}
+          onClose={() => setModal(null)}
+        >
           <PlanForm
             animalId={id}
             animalTypeIri={animal.animalType['@id']}
-            onSuccess={() => {
-              setModal(null)
-              refetchPlans()
-              // Le serveur crée la première échéance du plan dès sa création.
-              refetchTodo()
-              // La fréquence du plan prime sur la durée par défaut : créer un
-              // plan peut changer une date d'expiration affichée au-dessus.
-              refetchStatuses()
-            }}
+            medicalPlan={modal.medicalPlan}
+            onSuccess={handlePlanChanged}
+            onDeleted={handlePlanChanged}
           />
         </Modal>
       )}

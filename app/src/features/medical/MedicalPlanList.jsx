@@ -21,22 +21,46 @@ function formatFrequency(value, unit) {
 /**
  * Liste des soins récurrents configurés pour un animal.
  *
- * @param {{plans: Array<object>}} props
+ * Avec `onSelect`, chaque ligne devient un bouton : la liste signale le clic,
+ * la page décide quoi en faire (data down, events up).
+ *
+ * @param {{
+ *   plans: Array<object>,
+ *   onSelect?: (plan: object) => void
+ * }} props
  */
-function MedicalPlanList({ plans }) {
+function MedicalPlanList({ plans, onSelect }) {
   return (
     <ul className={styles.list}>
-      {plans.map((plan) => (
-        <li key={plan.id} className={styles.item}>
-          <span className={styles.icon}><Icon name="automation" /></span>
-          <div className={styles.body}>
-            <span className={styles.name}>{plan.name}</span>
-            <span className={styles.meta}>
-              {plan.medicalType.name} · {formatFrequency(plan.frequencyValue, plan.frequency)}
-            </span>
-          </div>
-        </li>
-      ))}
+      {plans.map((plan) => {
+        const content = (
+          <>
+            <span className={styles.icon}><Icon name="automation" /></span>
+            <div className={styles.body}>
+              <span className={styles.name}>{plan.name}</span>
+              <span className={styles.meta}>
+                {plan.medicalType.name} · {formatFrequency(plan.frequencyValue, plan.frequency)}
+              </span>
+            </div>
+          </>
+        )
+
+        return (
+          <li key={plan.id}>
+            {onSelect ? (
+              <button
+                type="button"
+                className={`${styles.item} ${styles.trigger}`}
+                onClick={() => onSelect(plan)}
+              >
+                {content}
+              </button>
+            ) : (
+              <div className={styles.item}>{content}</div>
+            )}
+          </li>
+        )
+      })}
     </ul>
   )
 }

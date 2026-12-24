@@ -121,7 +121,17 @@ class MedicalEvent
     #[ORM\ManyToOne]
     private ?User $veterinarian = null;
 
+    // SET NULL : supprimer un plan ne doit jamais emporter l'historique. Une
+    // échéance faite se suffit à elle-même et devient une échéance sans plan,
+    // comme une saisie manuelle. L'occurrence ouverte, elle, est supprimée par
+    // MedicalPlanDeleteProcessor : la base ne sait pas distinguer les deux.
+    //
+    // En lecture seule, sous forme d'IRI : le front en a besoin pour verrouiller
+    // les champs tenus du plan. Jamais écrivable : seul le serveur rattache une
+    // échéance à un plan.
     #[ORM\ManyToOne(inversedBy: 'medicalEvents')]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    #[Groups(['event:read'])]
     private ?MedicalPlan $medicalPlan = null;
 
     /**
