@@ -38,11 +38,8 @@
   font-size: 0.85em;
 }
 
-/* Corps de la carte. Par défaut il ne fait rien de spécial : c'est un point
-   d'accroche que les pages peuvent enrichir via la prop `bodyClassName`
-   (typiquement pour y poser un max-height + overflow).
-   `min-width: 0` évite qu'un texte très long ne fasse déborder la carte
-   quand elle est placée dans une grille. */
+/* Corps de la carte. `min-width: 0` évite qu'un texte très long ne la fasse
+   déborder quand elle est placée dans une grille. */
 .body {
   min-width: 0;
 }
