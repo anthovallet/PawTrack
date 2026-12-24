@@ -7,6 +7,7 @@ import MedicalEventList from '@/features/medical/MedicalEventList'
 import MedicalPlanList from '@/features/medical/MedicalPlanList'
 import Button from '@/components/ui/Button'
 import Modal from '@/components/ui/Modal'
+import Tabs from '@/components/ui/Tabs'
 import AnimalForm from '@/features/animals/AnimalForm'
 import EventForm from '@/features/medical/EventForm'
 import PlanForm from '@/features/medical/PlanForm'
@@ -18,6 +19,11 @@ import { formatDateLong } from '@/utils/dates'
 
 const GENDERS = { M: 'Mâle', F: 'Femelle' }
 const HISTORY_STEP = 10
+
+const RECORD_TABS = [
+  { id: 'todo', label: 'À faire', icon: <Icon name="todo" /> },
+  { id: 'history', label: 'Historique', icon: <Icon name="history" /> },
+]
 
 /** Âge en clair : « 2 ans », ou en mois avant le premier anniversaire. */
 function formatAge(iso) {
@@ -46,6 +52,10 @@ function AnimalDetail() {
 
   // Modifier la taille de page change le chemin, ce qui déclenche le re-fetch.
   const [historyLimit, setHistoryLimit] = useState(HISTORY_STEP)
+
+  // Les données des deux onglets restent chargées ici, et non dans leur contenu :
+  // celui de l'onglet masqué est démonté et perdrait son état.
+  const [recordTab, setRecordTab] = useState('todo')
 
   // Un seul objet décrit la modale ouverte, plutôt que plusieurs états à tenir
   // cohérents entre eux :
@@ -172,48 +182,56 @@ function AnimalDetail() {
 
       <div className={styles.grid}>
         <div>
-          <Card title="À faire" icon={<Icon name="todo" />} bodyClassName={styles.scrollBody}>
-            <AsyncSection
-              loading={todoLoading}
-              error={todoError}
-              isEmpty={todo?.length === 0}
-              emptyLabel="Rien à faire pour le moment."
-              errorLabel="Impossible de charger les événements à faire."
+          <Card title="Carnet" icon={<Icon name="record" />}>
+            <Tabs
+              label="Carnet médical"
+              tabs={RECORD_TABS}
+              active={recordTab}
+              onChange={setRecordTab}
+              panelClassName={styles.scrollBody}
             >
-              <MedicalEventList
-                events={todo}
-                showAnimal={false}
-                onSelect={(medicalEvent) => setModal({ kind: 'medicalEvent', medicalEvent })}
-                onValidate={(medicalEvent) => setModal({ kind: 'visit', medicalEvent })}
-              />
-            </AsyncSection>
-          </Card>
-
-          <Card title="Historique" icon={<Icon name="history" />} bodyClassName={styles.scrollBody}>
-            <AsyncSection
-              loading={historyLoading}
-              error={historyError}
-              isEmpty={history?.length === 0}
-              emptyLabel="Aucun événement passé."
-              errorLabel="Impossible de charger l'historique."
-            >
-              <>
-                <MedicalEventList
-                  events={history}
-                  showAnimal={false}
-                  onSelect={(medicalEvent) => setModal({ kind: 'medicalEvent', medicalEvent })}
-                />
-                {hasMoreHistory && (
-                  <button
-                    type="button"
-                    className={styles.more}
-                    onClick={() => setHistoryLimit(historyLimit + HISTORY_STEP)}
-                  >
-                    Voir plus
-                  </button>
-                )}
-              </>
-            </AsyncSection>
+              {recordTab === 'todo' ? (
+                <AsyncSection
+                  loading={todoLoading}
+                  error={todoError}
+                  isEmpty={todo?.length === 0}
+                  emptyLabel="Rien à faire pour le moment."
+                  errorLabel="Impossible de charger les événements à faire."
+                >
+                  <MedicalEventList
+                    events={todo}
+                    showAnimal={false}
+                    onSelect={(medicalEvent) => setModal({ kind: 'medicalEvent', medicalEvent })}
+                    onValidate={(medicalEvent) => setModal({ kind: 'visit', medicalEvent })}
+                  />
+                </AsyncSection>
+              ) : (
+                <AsyncSection
+                  loading={historyLoading}
+                  error={historyError}
+                  isEmpty={history?.length === 0}
+                  emptyLabel="Aucun événement passé."
+                  errorLabel="Impossible de charger l'historique."
+                >
+                  <>
+                    <MedicalEventList
+                      events={history}
+                      showAnimal={false}
+                      onSelect={(medicalEvent) => setModal({ kind: 'medicalEvent', medicalEvent })}
+                    />
+                    {hasMoreHistory && (
+                      <button
+                        type="button"
+                        className={styles.more}
+                        onClick={() => setHistoryLimit(historyLimit + HISTORY_STEP)}
+                      >
+                        Voir plus
+                      </button>
+                    )}
+                  </>
+                </AsyncSection>
+              )}
+            </Tabs>
           </Card>
         </div>
 
