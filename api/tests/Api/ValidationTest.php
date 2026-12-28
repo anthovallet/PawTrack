@@ -144,7 +144,19 @@ class ValidationTest extends WebTestCase
         yield 'poids : valeur négative' => ['weight_records', ['weight' => -1], null, 'weight'];
         yield 'poids : plus de 2 tonnes' => ['weight_records', ['weight' => 2_000_001], null, 'weight'];
         yield 'poids : date absente' => ['weight_records', [], 'recordedAt', 'recordedAt'];
+        yield 'poids : date future' => ['weight_records', ['recordedAt' => (new \DateTime('+1 day'))->format('Y-m-d')], null, 'recordedAt'];
         yield 'poids : animal absent' => ['weight_records', [], 'animal', 'animal'];
+    }
+
+    /** La borne est l'instant présent : avec 'today' (minuit), cette pesée serait refusée. */
+    public function testWeightRecordedEarlierTodayIsAccepted(): void
+    {
+        $this->post('weight_records', [
+            ...$this->validPayload('weight_records'),
+            'recordedAt' => (new \DateTimeImmutable('-1 second'))->format(\DATE_ATOM),
+        ]);
+
+        self::assertResponseStatusCodeSame(201);
     }
 
     public function testBreedMustBelongToSpecies(): void

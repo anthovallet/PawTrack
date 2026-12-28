@@ -2,6 +2,9 @@
 
 namespace App\Entity;
 
+use ApiPlatform\Doctrine\Orm\Filter\OrderFilter;
+use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
+use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
@@ -35,6 +38,8 @@ use Symfony\Component\Validator\Constraints as Assert;
         new Delete(security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')"),
     ]
 )]
+#[ApiFilter(SearchFilter::class, properties: ['animal' => 'exact'])]
+#[ApiFilter(OrderFilter::class, properties: ['recordedAt'])]
 class WeightRecord
 {
     #[ORM\Id]
@@ -55,6 +60,9 @@ class WeightRecord
     #[ORM\Column]
     #[Groups(['weight:write'])]
     #[Assert\NotNull]
+    // 'now' et non 'today' (minuit) : la date peut porter une heure, et une pesée
+    // faite plus tôt dans la journée serait refusée.
+    #[Assert\LessThanOrEqual('now', message: 'La date de pesée ne peut pas être dans le futur.')]
     private ?\DateTimeImmutable $recordedAt = null;
 
     #[ORM\ManyToOne(inversedBy: 'weightRecords')]

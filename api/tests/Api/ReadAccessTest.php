@@ -144,6 +144,42 @@ class ReadAccessTest extends WebTestCase
         }
     }
 
+    /** La courbe de poids demande les pesées d'un seul animal, les plus récentes d'abord. */
+    public function testWeightRecordsAreFilteredByAnimalAndSorted(): void
+    {
+        $animal = $this->alice['animals'];
+        $otherAnimal = (new Animal())
+            ->setName('Degas')
+            ->setGender('F')
+            ->setBirthdate(new \DateTime('2021-01-01'))
+            ->setAnimalType($animal->getAnimalType())
+            ->setOwner($animal->getOwner());
+        $this->em()->persist($otherAnimal);
+
+        // Insérées dans le désordre, pour que l'ordre des ids ne suffise pas.
+        foreach ([[$animal, 12_500, '2026-12-01'], [$animal, 11_000, '2026-10-01'], [$otherAnimal, 4_000, '2026-11-15']] as [$owner, $weight, $date]) {
+            $this->em()->persist((new WeightRecord())
+                ->setWeight($weight)
+                ->setRecordedAt(new \DateTimeImmutable($date))
+                ->setAnimal($owner));
+        }
+        $this->em()->flush();
+
+        $this->get("/api/weight_records?animal={$animal->getId()}&order[recordedAt]=desc");
+
+        self::assertResponseIsSuccessful();
+        self::assertSame([12_500, 12_000, 11_000], array_column($this->json(), 'weight'));
+    }
+
+    /** Le filtre s'ajoute au cloisonnement, il ne le remplace pas. */
+    public function testFilteringWeightRecordsByAnotherUsersAnimalReturnsNothing(): void
+    {
+        $this->get("/api/weight_records?animal={$this->bob['animals']->getId()}");
+
+        self::assertResponseIsSuccessful();
+        self::assertSame([], $this->json());
+    }
+
     public function testUserCanReadHisAccount(): void
     {
         $this->get("/api/users/{$this->alice['animals']->getOwner()->getId()}");
