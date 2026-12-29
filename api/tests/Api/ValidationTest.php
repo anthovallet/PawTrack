@@ -145,15 +145,18 @@ class ValidationTest extends WebTestCase
         yield 'poids : plus de 2 tonnes' => ['weight_records', ['weight' => 2_000_001], null, 'weight'];
         yield 'poids : date absente' => ['weight_records', [], 'recordedAt', 'recordedAt'];
         yield 'poids : date future' => ['weight_records', ['recordedAt' => (new \DateTime('+1 day'))->format(\DATE_ATOM)], null, 'recordedAt'];
+        yield 'poids : date juste au-delà de la marge' => ['weight_records', ['recordedAt' => (new \DateTime('+3 hours'))->format(\DATE_ATOM)], null, 'recordedAt'];
+        yield 'poids : date avant la naissance' => ['weight_records', ['recordedAt' => '2019-12-31'], null, 'recordedAt'];
         yield 'poids : animal absent' => ['weight_records', [], 'animal', 'animal'];
     }
 
     /**
      * Il y a un instant : refusé si la borne était 'today' (minuit). Dans une heure :
      * la date du jour en France, vue par un serveur en UTC peu après minuit.
+     * Le jour de la naissance : première date possible.
      */
     #[DataProvider('provideAcceptedWeightDates')]
-    public function testWeightRecordedTodayIsAccepted(string $recordedAt): void
+    public function testWeightDateIsAccepted(string $recordedAt): void
     {
         $this->post('weight_records', [
             ...$this->validPayload('weight_records'),
@@ -168,6 +171,7 @@ class ValidationTest extends WebTestCase
     {
         yield 'il y a un instant' => ['-1 second'];
         yield 'dans une heure' => ['+1 hour'];
+        yield 'le jour de la naissance' => ['2020-01-01'];
     }
 
     public function testBreedMustBelongToSpecies(): void

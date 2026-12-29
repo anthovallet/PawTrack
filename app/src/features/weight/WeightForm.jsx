@@ -17,15 +17,17 @@ const MAX_KG = 2000
  *
  * @param {{
  *   animalId: string,
+ *   birthdate: string,
  *   weightRecord?: {id: number, weight: number, recordedAt: string},
  *   onSuccess: (weightRecord: object) => void,
  *   onDeleted?: () => void
  * }} props
  */
-function WeightForm({ animalId, weightRecord, onSuccess, onDeleted }) {
+function WeightForm({ animalId, birthdate, weightRecord, onSuccess, onDeleted }) {
   const isEdit = Boolean(weightRecord)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const today = todayInput()
+  const birthDay = toDateInput(birthdate)
 
   const {
     register,
@@ -98,11 +100,16 @@ function WeightForm({ animalId, weightRecord, onSuccess, onDeleted }) {
       <Field label="Pesé le" error={errors.recordedAt}>
         <input
           type="date"
+          min={birthDay}
           max={today}
           {...register('recordedAt', {
             required: 'La date est requise',
-            // `max` ne contraint que le sélecteur natif, pas la saisie clavier.
-            validate: (value) => value <= today || 'La date ne peut pas être dans le futur',
+            // `min` et `max` ne contraignent que le sélecteur natif, pas la saisie
+            // clavier. Au format YYYY-MM-DD, l'ordre du texte est celui des dates.
+            validate: {
+              notFuture: (value) => value <= today || 'La date ne peut pas être dans le futur',
+              afterBirth: (value) => value >= birthDay || 'La date ne peut pas précéder la naissance',
+            },
           })}
         />
       </Field>

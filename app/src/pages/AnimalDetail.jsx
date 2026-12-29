@@ -316,6 +316,7 @@ function AnimalDetail() {
         >
           <WeightForm
             animalId={id}
+            birthdate={animal.birthdate}
             weightRecord={modal.weightRecord}
             onSuccess={handleWeightChanged}
             onDeleted={handleWeightChanged}

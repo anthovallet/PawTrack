@@ -15,6 +15,7 @@ use App\Repository\WeightRecordRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 #[ORM\Entity(repositoryClass: WeightRecordRepository::class)]
 #[ApiResource(
@@ -72,6 +73,23 @@ class WeightRecord
     #[Groups(['weight:write'])]
     #[Assert\NotNull]
     private ?Animal $animal = null;
+
+    /** Un animal ne peut pas être pesé avant sa naissance. */
+    #[Assert\Callback]
+    public function validateRecordedAt(ExecutionContextInterface $context): void
+    {
+        $birthdate = $this->animal?->getBirthdate();
+        // Champs manquants : NotNull s'en charge déjà.
+        if (null === $this->recordedAt || null === $birthdate) {
+            return;
+        }
+
+        if ($this->recordedAt < $birthdate) {
+            $context->buildViolation('La date de pesée ne peut pas précéder la naissance.')
+                ->atPath('recordedAt')
+                ->addViolation();
+        }
+    }
 
     public function getId(): ?int
     {

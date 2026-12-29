@@ -64,7 +64,8 @@ function WeightChart({ records, birthdate, onSelect }) {
           </span>
         ))}
 
-        {/* Des boutons, pour lire chaque pesée au clavier et au toucher aussi. */}
+        {/* Des boutons, pour atteindre chaque pesée au clavier. Au toucher, pas
+            d'infobulle : un appui ouvre directement la pesée. */}
         {points.map((point) => (
           <button
             key={point.id}
