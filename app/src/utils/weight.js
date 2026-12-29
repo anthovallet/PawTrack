@@ -8,7 +8,12 @@ export function kgToGrams(kg) {
   return Math.round(kg * 1000)
 }
 
+/** Grammes → kilogrammes, pour préremplir un champ de saisie. */
+export function gramsToKg(grams) {
+  return grams / 1000
+}
+
 /** Grammes → « 4,35 kg ». */
 export function formatKg(grams) {
-  return `${(grams / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 3 })} kg`
+  return `${gramsToKg(grams).toLocaleString('fr-FR', { maximumFractionDigits: 3 })} kg`
 }

@@ -13,10 +13,11 @@ import styles from './WeightChart.module.css'
  *
  * @param {{
  *   records: {id: number, weight: number, recordedAt: string}[],
- *   birthdate: string
+ *   birthdate: string,
+ *   onSelect: (record: object) => void
  * }} props `records` : au moins une pesée, dans n'importe quel ordre.
  */
-function WeightChart({ records, birthdate }) {
+function WeightChart({ records, birthdate, onSelect }) {
   const [activeId, setActiveId] = useState(null)
 
   // `id` départage deux pesées du même jour. toSorted copie le tableau : sort()
@@ -70,11 +71,15 @@ function WeightChart({ records, birthdate }) {
             type="button"
             className={styles.point}
             style={{ left: `${point.x}%`, top: `${point.y}%` }}
-            aria-label={`${formatKg(point.weight)} le ${formatDate(point.recordedAt)}, ${ageAt(point.recordedAt)}`}
+            aria-label={`Modifier la pesée : ${formatKg(point.weight)} le ${formatDate(point.recordedAt)}, ${ageAt(point.recordedAt)}`}
             onPointerEnter={() => setActiveId(point.id)}
             onPointerLeave={() => setActiveId(null)}
             onFocus={() => setActiveId(point.id)}
             onBlur={() => setActiveId(null)}
+            onClick={() => {
+              setActiveId(null)
+              onSelect(point)
+            }}
           />
         ))}
 
@@ -93,6 +98,7 @@ function WeightChart({ records, birthdate }) {
             <strong>{formatKg(active.weight)}</strong>
             <span>{ageAt(active.recordedAt)}</span>
             <span>{formatDate(active.recordedAt)}</span>
+            <span className={styles.tooltipHint}>Cliquer pour modifier</span>
           </div>
         )}
       </div>

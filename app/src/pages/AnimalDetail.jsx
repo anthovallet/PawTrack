@@ -50,6 +50,7 @@ function AnimalDetail() {
   //   { kind: 'medicalPlan', medicalPlan: {…} }   → édition de cette automatisation
   //   { kind: 'animal' }                          → édition de l'animal
   //   { kind: 'weight' }                          → ajout d'une pesée
+  //   { kind: 'weight', weightRecord: {…} }       → édition de cette pesée
   const [modal, setModal] = useState(null)
 
   const { data: animal, loading, refetch: refetchAnimal } = useApi(`/api/animals/${id}`)
@@ -105,6 +106,11 @@ function AnimalDetail() {
     refetchPlans()
     refetchTodo()
     refetchStatuses()
+  }
+
+  function handleWeightChanged() {
+    setModal(null)
+    refetchWeights()
   }
 
   // Seulement au premier chargement : pendant un rechargement, la fiche reste
@@ -232,7 +238,11 @@ function AnimalDetail() {
               emptyLabel="Aucune pesée enregistrée."
               errorLabel="Impossible de charger les pesées."
             >
-              <WeightChart records={weights} birthdate={animal.birthdate} />
+              <WeightChart
+                records={weights}
+                birthdate={animal.birthdate}
+                onSelect={(weightRecord) => setModal({ kind: 'weight', weightRecord })}
+              />
             </AsyncSection>
           </Card>
         </div>
@@ -300,13 +310,15 @@ function AnimalDetail() {
         </Modal>
       )}
       {modal?.kind === 'weight' && (
-        <Modal title="Ajouter une pesée" onClose={() => setModal(null)}>
+        <Modal
+          title={modal.weightRecord ? 'Modifier la pesée' : 'Ajouter une pesée'}
+          onClose={() => setModal(null)}
+        >
           <WeightForm
             animalId={id}
-            onSuccess={() => {
-              setModal(null)
-              refetchWeights()
-            }}
+            weightRecord={modal.weightRecord}
+            onSuccess={handleWeightChanged}
+            onDeleted={handleWeightChanged}
           />
         </Modal>
       )}

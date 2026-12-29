@@ -1,20 +1,30 @@
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useMutation } from '@/hooks/useMutation'
-import { apiPost } from '@/api'
+import { apiDelete, apiPatch, apiPost } from '@/api'
 import Button from '@/components/ui/Button'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import Field from '@/components/ui/Field'
+import Icon from '@/components/ui/Icon'
 import styles from '@/styles/forms.module.css'
-import { todayInput } from '@/utils/dates'
-import { kgToGrams } from '@/utils/weight'
+import { formatDateLong, toDateInput, todayInput } from '@/utils/dates'
+import { formatKg, gramsToKg, kgToGrams } from '@/utils/weight'
 
 const MAX_KG = 2000
 
 /**
- * Formulaire d'ajout d'une pesée, saisie en kilogrammes.
+ * Formulaire d'une pesée, en création ou en édition, saisie en kilogrammes.
  *
- * @param {{animalId: string, onSuccess: (weightRecord: object) => void}} props
+ * @param {{
+ *   animalId: string,
+ *   weightRecord?: {id: number, weight: number, recordedAt: string},
+ *   onSuccess: (weightRecord: object) => void,
+ *   onDeleted?: () => void
+ * }} props
  */
-function WeightForm({ animalId, onSuccess }) {
+function WeightForm({ animalId, weightRecord, onSuccess, onDeleted }) {
+  const isEdit = Boolean(weightRecord)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
   const today = todayInput()
 
   const {
@@ -22,11 +32,24 @@ function WeightForm({ animalId, onSuccess }) {
     handleSubmit,
     setError,
     formState: { errors },
-  } = useForm({ defaultValues: { weight: '', recordedAt: today } })
+  } = useForm({
+    defaultValues: {
+      weight: isEdit ? gramsToKg(weightRecord.weight) : '',
+      recordedAt: isEdit ? toDateInput(weightRecord.recordedAt) : today,
+    },
+  })
 
   const { mutate, submitting, error: submitError } = useMutation(
-    (body) => apiPost('/api/weight_records', body),
+    (body) =>
+      isEdit
+        ? apiPatch(`/api/weight_records/${weightRecord.id}`, body)
+        : apiPost('/api/weight_records', body),
     { onSuccess, setError, fields: ['weight', 'recordedAt'] },
+  )
+
+  const { mutate: remove, submitting: deleting, error: deleteError } = useMutation(
+    () => apiDelete(`/api/weight_records/${weightRecord.id}`),
+    { onSuccess: onDeleted },
   )
 
   function onSubmit(data) {
@@ -37,6 +60,19 @@ function WeightForm({ animalId, onSuccess }) {
       recordedAt: data.recordedAt,
       animal: `/api/animals/${animalId}`,
     })
+  }
+
+  if (confirmingDelete) {
+    return (
+      <ConfirmDialog
+        title="Supprimer cette pesée ?"
+        detail={`${formatKg(weightRecord.weight)}, le ${formatDateLong(weightRecord.recordedAt)}.`}
+        onConfirm={remove}
+        onCancel={() => setConfirmingDelete(false)}
+        submitting={deleting}
+        error={deleteError}
+      />
+    )
   }
 
   return (
@@ -76,6 +112,17 @@ function WeightForm({ animalId, onSuccess }) {
       <Button type="submit" disabled={submitting}>
         {submitting ? 'Enregistrement…' : 'Enregistrer la pesée'}
       </Button>
+
+      {isEdit && (
+        <button
+          type="button"
+          className={styles.deleteLink}
+          onClick={() => setConfirmingDelete(true)}
+        >
+          <Icon name="delete" />
+          Supprimer cette pesée
+        </button>
+      )}
     </form>
   )
 }
