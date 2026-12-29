@@ -81,7 +81,8 @@ User ──< Animal ──< MedicalEvent ──< Reminder
 - Un plan a toujours exactement une occurrence ouverte.
 - La récurrence s'ancre sur la date de réalisation réelle, jamais sur la date de
   saisie.
-- Une échéance à faire porte un rappel en attente à J-7 et J-1, envoyé à 8 h.
+- Une échéance à faire porte un rappel en attente à J-7 et J-1, envoyé à 8 h,
+  heure de Paris.
 - Une échéance faite n'a plus de rappel en attente. Un rappel déjà envoyé n'est
   jamais modifié.
 - Les rappels en retard de plus de 2 jours ne sont plus envoyés.
@@ -124,6 +125,8 @@ app/src/
   La CI (`.github/workflows/ci.yml`) les relance sur chaque PR.
 - Tester la logique métier en injectant l'instant courant plutôt qu'en appelant
   l'horloge système dans les services.
+- Le fuseau de PHP est `Europe/Paris`, fixé dans `Kernel` : les dates sont stockées
+  sans fuseau, en heure française.
 - Toute modification de schéma passe par une migration Doctrine.
 - Après un changement de propriété ou de `#[Groups]`, lancer `cache:clear` :
   API Platform met en cache la forme des ressources.

@@ -119,7 +119,7 @@ docker compose exec php php bin/console doctrine:migrations:migrate
 
 ### Traitements planifiés
 
-Trois commandes, à lancer dans cet ordre (l'envoi vers 8 h) :
+Trois commandes, à lancer dans cet ordre (l'envoi à partir de 8 h, heure de Paris) :
 
 ```bash
 docker compose exec php php bin/console app:plans:run        # échéances des soins récurrents
