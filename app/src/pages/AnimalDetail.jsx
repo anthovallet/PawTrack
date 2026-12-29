@@ -12,11 +12,12 @@ import AnimalForm from '@/features/animals/AnimalForm'
 import EventForm from '@/features/medical/EventForm'
 import PlanForm from '@/features/medical/PlanForm'
 import VisitForm from '@/features/medical/VisitForm'
+import WeightChart from '@/features/weight/WeightChart'
 import WeightForm from '@/features/weight/WeightForm'
 import ProtectionStatusList from '@/features/health/ProtectionStatusList'
 import Icon from '@/components/ui/Icon'
 import styles from './AnimalDetail.module.css'
-import { formatDateLong } from '@/utils/dates'
+import { formatAge, formatDateLong } from '@/utils/dates'
 
 const GENDERS = { M: 'Mâle', F: 'Femelle' }
 const HISTORY_STEP = 10
@@ -25,24 +26,6 @@ const RECORD_TABS = [
   { id: 'todo', label: 'À faire', icon: <Icon name="todo" /> },
   { id: 'history', label: 'Historique', icon: <Icon name="history" /> },
 ]
-
-/** Âge en clair : « 2 ans », ou en mois avant le premier anniversaire. */
-function formatAge(iso) {
-  const birth = new Date(iso)
-  const now = new Date()
-
-  let months = (now.getFullYear() - birth.getFullYear()) * 12 + (now.getMonth() - birth.getMonth())
-
-  // Le mois en cours ne compte que s'il est révolu au jour près.
-  if (now.getDate() < birth.getDate()) months -= 1
-
-  if (months < 0) return ''
-  if (months < 12) return `${months} mois`
-
-  const years = Math.floor(months / 12)
-
-  return `${years} an${years > 1 ? 's' : ''}`
-}
 
 /**
  * Fiche d'un animal : carnet médical, historique paginé et soins récurrents.
@@ -93,6 +76,11 @@ function AnimalDetail() {
       // pourrait afficher deux fois la même ligne ou en sauter une.
       `/api/medical_events?animal=${id}&isDone=true&order[doneAt]=desc&order[date]=desc&itemsPerPage=${historyLimit}`,
     )
+
+  // Les plus récentes d'abord : au-delà de 50 pesées (le maximum par page), ce
+  // sont les plus anciennes qui sortent de la courbe, pas les nouvelles.
+  const { data: weights, loading: weightsLoading, error: weightsError, refetch: refetchWeights } =
+    useApi(`/api/weight_records?animal=${id}&order[recordedAt]=desc&itemsPerPage=50`)
 
   // Cocher « c'est fait » fait sortir la ligne d'une liste pour la faire entrer
   // dans l'autre : les deux doivent être rechargées, quelle que soit l'origine
@@ -235,6 +223,18 @@ function AnimalDetail() {
               )}
             </Tabs>
           </Card>
+
+          <Card title="Poids" icon={<Icon name="weight" />}>
+            <AsyncSection
+              loading={weightsLoading}
+              error={weightsError}
+              isEmpty={weights?.length === 0}
+              emptyLabel="Aucune pesée enregistrée."
+              errorLabel="Impossible de charger les pesées."
+            >
+              <WeightChart records={weights} birthdate={animal.birthdate} />
+            </AsyncSection>
+          </Card>
         </div>
 
         <div>
@@ -301,7 +301,13 @@ function AnimalDetail() {
       )}
       {modal?.kind === 'weight' && (
         <Modal title="Ajouter une pesée" onClose={() => setModal(null)}>
-          <WeightForm animalId={id} onSuccess={() => setModal(null)} />
+          <WeightForm
+            animalId={id}
+            onSuccess={() => {
+              setModal(null)
+              refetchWeights()
+            }}
+          />
         </Modal>
       )}
       {modal?.kind === 'animal' && (

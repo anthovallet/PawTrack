@@ -7,3 +7,8 @@
 export function kgToGrams(kg) {
   return Math.round(kg * 1000)
 }
+
+/** Grammes → « 4,35 kg ». */
+export function formatKg(grams) {
+  return `${(grams / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 3 })} kg`
+}
