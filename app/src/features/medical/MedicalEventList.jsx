@@ -1,11 +1,11 @@
 import Icon from '@/components/ui/Icon'
 import styles from './MedicalEventList.module.css'
-import { formatDate } from '@/utils/dates'
+import { formatDate, toDateInput, todayInput } from '@/utils/dates'
 
 // Comparaison au JOUR : `doneAt` porte l'heure du clic, qui diffère toujours de
 // l'heure prévue. Comparer les horodatages afficherait la mention en permanence.
 function isSameDay(a, b) {
-  return a.slice(0, 10) === b.slice(0, 10)
+  return toDateInput(a) === toDateInput(b)
 }
 
 /**
@@ -31,7 +31,8 @@ function MedicalEventList({ events, showAnimal = true, onSelect, onValidate }) {
       {events.map((event) => {
         // Le statut est dérivé de la donnée plutôt que reçu en prop : le
         // composant reste cohérent quel que soit l'écran qui l'utilise.
-        const overdue = !event.isDone && new Date(event.date) < new Date()
+        // Au jour près : comparer des instants dépendrait du fuseau du navigateur.
+        const overdue = !event.isDone && toDateInput(event.date) <= todayInput()
 
         const itemClass = [
           styles.item,
