@@ -22,6 +22,7 @@ import {
   faBell,
   faBookMedical,
   faShieldHeart,
+  faWeightScale,
 } from '@fortawesome/free-solid-svg-icons'
 
 // FontAwesome injecte sa feuille de style au runtime par défaut, ce qui provoque
@@ -53,6 +54,7 @@ const ICONS = {
   reminder: faBell,
   record: faBookMedical,
   protection: faShieldHeart,
+  weight: faWeightScale,
 }
 
 /**

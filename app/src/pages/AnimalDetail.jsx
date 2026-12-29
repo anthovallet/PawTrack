@@ -12,6 +12,7 @@ import AnimalForm from '@/features/animals/AnimalForm'
 import EventForm from '@/features/medical/EventForm'
 import PlanForm from '@/features/medical/PlanForm'
 import VisitForm from '@/features/medical/VisitForm'
+import WeightForm from '@/features/weight/WeightForm'
 import ProtectionStatusList from '@/features/health/ProtectionStatusList'
 import Icon from '@/components/ui/Icon'
 import styles from './AnimalDetail.module.css'
@@ -65,6 +66,7 @@ function AnimalDetail() {
   //   { kind: 'medicalPlan' }                     → création d'une automatisation
   //   { kind: 'medicalPlan', medicalPlan: {…} }   → édition de cette automatisation
   //   { kind: 'animal' }                          → édition de l'animal
+  //   { kind: 'weight' }                          → ajout d'une pesée
   const [modal, setModal] = useState(null)
 
   const { data: animal, loading, refetch: refetchAnimal } = useApi(`/api/animals/${id}`)
@@ -268,6 +270,9 @@ function AnimalDetail() {
             <Button icon={<Icon name="automation" />} variant="secondary" onClick={() => setModal({ kind: 'medicalPlan' })}>
               Ajouter une automatisation
             </Button>
+            <Button icon={<Icon name="weight" />} variant="secondary" onClick={() => setModal({ kind: 'weight' })}>
+              Ajouter une pesée
+            </Button>
           </div>
         </div>
       </div>
@@ -292,6 +297,11 @@ function AnimalDetail() {
             preselectedId={modal.medicalEvent?.id}
             onSuccess={handleEventSaved}
           />
+        </Modal>
+      )}
+      {modal?.kind === 'weight' && (
+        <Modal title="Ajouter une pesée" onClose={() => setModal(null)}>
+          <WeightForm animalId={id} onSuccess={() => setModal(null)} />
         </Modal>
       )}
       {modal?.kind === 'animal' && (
