@@ -11,15 +11,12 @@ import styles from './Card.module.css'
  *   title?: string,
  *   icon?: React.ReactNode,
  *   action?: React.ReactNode,
- *   bodyClassName?: string,
  *   children: React.ReactNode
  * }} props
  */
-function Card({ title, icon, action, bodyClassName = '', children }) {
+function Card({ title, icon, action, children }) {
   return (
     <section className={styles.card}>
-      {/* L'en-tête vit hors du corps : il reste fixe si l'appelant applique un
-          overflow via bodyClassName. */}
       {(title || action) && (
         <header className={styles.header}>
           {title && (
@@ -32,7 +29,7 @@ function Card({ title, icon, action, bodyClassName = '', children }) {
         </header>
       )}
 
-      <div className={`${styles.body} ${bodyClassName}`}>{children}</div>
+      <div className={styles.body}>{children}</div>
     </section>
   )
 }

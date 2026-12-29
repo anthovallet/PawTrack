@@ -12,10 +12,12 @@ import AnimalForm from '@/features/animals/AnimalForm'
 import EventForm from '@/features/medical/EventForm'
 import PlanForm from '@/features/medical/PlanForm'
 import VisitForm from '@/features/medical/VisitForm'
+import WeightChart from '@/features/weight/WeightChart'
+import WeightForm from '@/features/weight/WeightForm'
 import ProtectionStatusList from '@/features/health/ProtectionStatusList'
 import Icon from '@/components/ui/Icon'
 import styles from './AnimalDetail.module.css'
-import { formatDateLong } from '@/utils/dates'
+import { formatAge, formatDateLong } from '@/utils/dates'
 
 const GENDERS = { M: 'Mâle', F: 'Femelle' }
 const HISTORY_STEP = 10
@@ -24,24 +26,6 @@ const RECORD_TABS = [
   { id: 'todo', label: 'À faire', icon: <Icon name="todo" /> },
   { id: 'history', label: 'Historique', icon: <Icon name="history" /> },
 ]
-
-/** Âge en clair : « 2 ans », ou en mois avant le premier anniversaire. */
-function formatAge(iso) {
-  const birth = new Date(iso)
-  const now = new Date()
-
-  let months = (now.getFullYear() - birth.getFullYear()) * 12 + (now.getMonth() - birth.getMonth())
-
-  // Le mois en cours ne compte que s'il est révolu au jour près.
-  if (now.getDate() < birth.getDate()) months -= 1
-
-  if (months < 0) return ''
-  if (months < 12) return `${months} mois`
-
-  const years = Math.floor(months / 12)
-
-  return `${years} an${years > 1 ? 's' : ''}`
-}
 
 /**
  * Fiche d'un animal : carnet médical, historique paginé et soins récurrents.
@@ -65,6 +49,8 @@ function AnimalDetail() {
   //   { kind: 'medicalPlan' }                     → création d'une automatisation
   //   { kind: 'medicalPlan', medicalPlan: {…} }   → édition de cette automatisation
   //   { kind: 'animal' }                          → édition de l'animal
+  //   { kind: 'weight' }                          → ajout d'une pesée
+  //   { kind: 'weight', weightRecord: {…} }       → édition de cette pesée
   const [modal, setModal] = useState(null)
 
   const { data: animal, loading, refetch: refetchAnimal } = useApi(`/api/animals/${id}`)
@@ -92,6 +78,11 @@ function AnimalDetail() {
       `/api/medical_events?animal=${id}&isDone=true&order[doneAt]=desc&order[date]=desc&itemsPerPage=${historyLimit}`,
     )
 
+  // Les plus récentes d'abord : au-delà de 50 pesées (le maximum par page), ce
+  // sont les plus anciennes qui sortent de la courbe, pas les nouvelles.
+  const { data: weights, loading: weightsLoading, error: weightsError, refetch: refetchWeights } =
+    useApi(`/api/weight_records?animal=${id}&order[recordedAt]=desc&itemsPerPage=50`)
+
   // Cocher « c'est fait » fait sortir la ligne d'une liste pour la faire entrer
   // dans l'autre : les deux doivent être rechargées, quelle que soit l'origine
   // du clic. C'est la raison d'être de cet état ici plutôt que dans la liste.
@@ -115,6 +106,11 @@ function AnimalDetail() {
     refetchPlans()
     refetchTodo()
     refetchStatuses()
+  }
+
+  function handleWeightChanged() {
+    setModal(null)
+    refetchWeights()
   }
 
   // Seulement au premier chargement : pendant un rechargement, la fiche reste
@@ -233,6 +229,22 @@ function AnimalDetail() {
               )}
             </Tabs>
           </Card>
+
+          <Card title="Poids" icon={<Icon name="weight" />}>
+            <AsyncSection
+              loading={weightsLoading}
+              error={weightsError}
+              isEmpty={weights?.length === 0}
+              emptyLabel="Aucune pesée enregistrée."
+              errorLabel="Impossible de charger les pesées."
+            >
+              <WeightChart
+                records={weights}
+                birthdate={animal.birthdate}
+                onSelect={(weightRecord) => setModal({ kind: 'weight', weightRecord })}
+              />
+            </AsyncSection>
+          </Card>
         </div>
 
         <div>
@@ -268,6 +280,9 @@ function AnimalDetail() {
             <Button icon={<Icon name="automation" />} variant="secondary" onClick={() => setModal({ kind: 'medicalPlan' })}>
               Ajouter une automatisation
             </Button>
+            <Button icon={<Icon name="weight" />} variant="secondary" onClick={() => setModal({ kind: 'weight' })}>
+              Ajouter une pesée
+            </Button>
           </div>
         </div>
       </div>
@@ -291,6 +306,20 @@ function AnimalDetail() {
             events={todo}
             preselectedId={modal.medicalEvent?.id}
             onSuccess={handleEventSaved}
+          />
+        </Modal>
+      )}
+      {modal?.kind === 'weight' && (
+        <Modal
+          title={modal.weightRecord ? 'Modifier la pesée' : 'Ajouter une pesée'}
+          onClose={() => setModal(null)}
+        >
+          <WeightForm
+            animalId={id}
+            birthdate={animal.birthdate}
+            weightRecord={modal.weightRecord}
+            onSuccess={handleWeightChanged}
+            onDeleted={handleWeightChanged}
           />
         </Modal>
       )}

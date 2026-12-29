@@ -24,6 +24,9 @@ function Tabs({ label, tabs, active, onChange, panelClassName = '', children }) 
 
   // Au clavier, une barre d'onglets se parcourt aux flèches ; Tab en sort.
   function handleKeyDown(event) {
+    // Alt/Cmd + flèche : raccourcis du navigateur (page précédente, suivante).
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
     if (!step) return
 

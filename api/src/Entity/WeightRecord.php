@@ -2,6 +2,9 @@
 
 namespace App\Entity;
 
+use ApiPlatform\Doctrine\Orm\Filter\OrderFilter;
+use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
+use ApiPlatform\Metadata\ApiFilter;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
@@ -12,6 +15,7 @@ use App\Repository\WeightRecordRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 #[ORM\Entity(repositoryClass: WeightRecordRepository::class)]
 #[ApiResource(
@@ -35,6 +39,8 @@ use Symfony\Component\Validator\Constraints as Assert;
         new Delete(security: "object.getAnimal().getOwner() == user or is_granted('ROLE_ADMIN')"),
     ]
 )]
+#[ApiFilter(SearchFilter::class, properties: ['animal' => 'exact'])]
+#[ApiFilter(OrderFilter::class, properties: ['recordedAt'])]
 class WeightRecord
 {
     #[ORM\Id]
@@ -55,6 +61,11 @@ class WeightRecord
     #[ORM\Column]
     #[Groups(['weight:write'])]
     #[Assert\NotNull]
+    // Pas 'today' (minuit) : la date peut porter une heure, et une pesée faite plus
+    // tôt dans la journée serait refusée. Les deux heures de marge couvrent l'écart
+    // entre la France et PHP, en UTC : peu après minuit, la date du jour envoyée
+    // par le formulaire y est encore celle du lendemain.
+    #[Assert\LessThanOrEqual('+2 hours', message: 'La date de pesée ne peut pas être dans le futur.')]
     private ?\DateTimeImmutable $recordedAt = null;
 
     #[ORM\ManyToOne(inversedBy: 'weightRecords')]
@@ -62,6 +73,23 @@ class WeightRecord
     #[Groups(['weight:write'])]
     #[Assert\NotNull]
     private ?Animal $animal = null;
+
+    /** Un animal ne peut pas être pesé avant sa naissance. */
+    #[Assert\Callback]
+    public function validateRecordedAt(ExecutionContextInterface $context): void
+    {
+        $birthdate = $this->animal?->getBirthdate();
+        // Champs manquants : NotNull s'en charge déjà.
+        if (null === $this->recordedAt || null === $birthdate) {
+            return;
+        }
+
+        if ($this->recordedAt < $birthdate) {
+            $context->buildViolation('La date de pesée ne peut pas précéder la naissance.')
+                ->atPath('recordedAt')
+                ->addViolation();
+        }
+    }
 
     public function getId(): ?int
     {
