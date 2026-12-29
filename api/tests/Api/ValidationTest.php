@@ -10,6 +10,7 @@ use App\Entity\Breed;
 use App\Entity\MedicalEvent;
 use App\Entity\MedicalType;
 use App\Entity\User;
+use App\Entity\WeightRecord;
 use App\Kernel;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -172,6 +173,22 @@ class ValidationTest extends WebTestCase
         yield 'il y a un instant' => [(new \DateTimeImmutable('-1 second'))->format(\DATE_ATOM)];
         yield "aujourd'hui en France" => [(new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris')))->format('Y-m-d')];
         yield 'le jour de la naissance' => ['2020-01-01'];
+    }
+
+    /** La base n'a pas de fuseau : sans conversion, 23 h 30 UTC serait relu 23 h 30 à Paris. */
+    public function testDateSentInAnotherTimezoneKeepsItsInstant(): void
+    {
+        $this->post('weight_records', [
+            ...$this->validPayload('weight_records'),
+            'recordedAt' => '2026-11-01T23:30:00+00:00',
+        ]);
+        self::assertResponseStatusCodeSame(201);
+
+        // Oublie l'objet en mémoire, pour relire ce qui a vraiment été enregistré.
+        $this->em()->clear();
+        $record = $this->em()->getRepository(WeightRecord::class)->findOneBy(['animal' => $this->animal->getId()]);
+
+        self::assertSame('2026-11-02T00:30:00+01:00', $record->getRecordedAt()->format(\DATE_ATOM));
     }
 
     public function testBreedMustBelongToSpecies(): void

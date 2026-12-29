@@ -16,7 +16,7 @@ class Kernel extends BaseKernel
      * pas dépendre du serveur. Les dates sont stockées sans fuseau, donc relues
      * dans celui-ci : en changer décalerait toutes les heures déjà en base.
      */
-    private const TIMEZONE = 'Europe/Paris';
+    public const TIMEZONE = 'Europe/Paris';
 
     public function boot(): void
     {

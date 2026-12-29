@@ -5,7 +5,7 @@ import { formatDate } from '@/utils/dates'
 // Comparaison au JOUR : `doneAt` porte l'heure du clic, qui diffère toujours de
 // l'heure prévue. Comparer les horodatages afficherait la mention en permanence.
 function isSameDay(a, b) {
-  return new Date(a).toDateString() === new Date(b).toDateString()
+  return a.slice(0, 10) === b.slice(0, 10)
 }
 
 /**
