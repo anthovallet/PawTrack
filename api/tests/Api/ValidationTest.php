@@ -144,19 +144,30 @@ class ValidationTest extends WebTestCase
         yield 'poids : valeur négative' => ['weight_records', ['weight' => -1], null, 'weight'];
         yield 'poids : plus de 2 tonnes' => ['weight_records', ['weight' => 2_000_001], null, 'weight'];
         yield 'poids : date absente' => ['weight_records', [], 'recordedAt', 'recordedAt'];
-        yield 'poids : date future' => ['weight_records', ['recordedAt' => (new \DateTime('+1 day'))->format('Y-m-d')], null, 'recordedAt'];
+        yield 'poids : date future' => ['weight_records', ['recordedAt' => (new \DateTime('+1 day'))->format(\DATE_ATOM)], null, 'recordedAt'];
         yield 'poids : animal absent' => ['weight_records', [], 'animal', 'animal'];
     }
 
-    /** La borne est l'instant présent : avec 'today' (minuit), cette pesée serait refusée. */
-    public function testWeightRecordedEarlierTodayIsAccepted(): void
+    /**
+     * Il y a un instant : refusé si la borne était 'today' (minuit). Dans une heure :
+     * la date du jour en France, vue par un serveur en UTC peu après minuit.
+     */
+    #[DataProvider('provideAcceptedWeightDates')]
+    public function testWeightRecordedTodayIsAccepted(string $recordedAt): void
     {
         $this->post('weight_records', [
             ...$this->validPayload('weight_records'),
-            'recordedAt' => (new \DateTimeImmutable('-1 second'))->format(\DATE_ATOM),
+            'recordedAt' => (new \DateTimeImmutable($recordedAt))->format(\DATE_ATOM),
         ]);
 
         self::assertResponseStatusCodeSame(201);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function provideAcceptedWeightDates(): iterable
+    {
+        yield 'il y a un instant' => ['-1 second'];
+        yield 'dans une heure' => ['+1 hour'];
     }
 
     public function testBreedMustBelongToSpecies(): void
