@@ -31,8 +31,9 @@ function MedicalEventList({ events, showAnimal = true, onSelect, onValidate }) {
       {events.map((event) => {
         // Le statut est dérivé de la donnée plutôt que reçu en prop : le
         // composant reste cohérent quel que soit l'écran qui l'utilise.
-        // Au jour près : comparer des instants dépendrait du fuseau du navigateur.
-        const overdue = !event.isDone && toDateInput(event.date) <= todayInput()
+        // En retard à partir du lendemain : il reste toute la journée pour agir.
+        // Au jour près, car comparer des instants dépendrait du fuseau du navigateur.
+        const overdue = !event.isDone && toDateInput(event.date) < todayInput()
 
         const itemClass = [
           styles.item,
