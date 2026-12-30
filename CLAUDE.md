@@ -85,6 +85,8 @@ User ──< Animal ──< MedicalEvent ──< Reminder
   heure de Paris.
 - Une échéance faite n'a plus de rappel en attente. Un rappel déjà envoyé n'est
   jamais modifié.
+- Une échéance non faite est en retard à partir du lendemain de sa date. Une
+  protection reste valable jusqu'à la fin du jour où elle expire.
 - Les rappels en retard de plus de 2 jours ne sont plus envoyés.
 - `sentAt` s'écrit après l'envoi : un doublon est préférable à un rappel perdu.
 - Les jobs sont convergents : ils comparent l'état attendu à l'état réel et

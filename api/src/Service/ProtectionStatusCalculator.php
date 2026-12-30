@@ -56,11 +56,16 @@ final class ProtectionStatusCalculator
 
     private function statusFor(\DateTimeImmutable $expiresAt, \DateTimeImmutable $now): string
     {
-        if ($expiresAt < $now) {
+        // Comparaison au jour près : une protection vaut jusqu'à la fin de son
+        // dernier jour, quelle que soit l'heure de la consultation.
+        $lastDay = $expiresAt->setTime(0, 0);
+        $today = $now->setTime(0, 0);
+
+        if ($lastDay < $today) {
             return ProtectionStatus::STATUS_EXPIRED;
         }
 
-        if ($expiresAt < $now->modify(sprintf('+%d days', self::EXPIRING_SOON_IN_DAYS))) {
+        if ($lastDay < $today->modify(sprintf('+%d days', self::EXPIRING_SOON_IN_DAYS))) {
             return ProtectionStatus::STATUS_EXPIRING_SOON;
         }
 
