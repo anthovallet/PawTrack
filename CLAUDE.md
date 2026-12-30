@@ -226,8 +226,10 @@ API
 
 Frontend
 
-- [ ] Mettre à jour les dépendances npm : 16 paquets vulnérables relevés par
-  `npm audit` en décembre 2026
+- [x] Mettre à jour les dépendances npm et passer à Node 24 : plus aucune alerte
+  `npm audit` fin décembre 2026
+- [ ] Alimenter les races par migration : la table `breed` est vide, le champ
+  « Race » ne propose rien
 - [ ] Page « Mon profil » (entrée masquée dans le menu en attendant)
 - [ ] Revoir tout le design en fin de projet, pour une identité moins générique
 - [ ] Compléter l'accueil : suivi du poids, notifications, gestion de la récurrence
