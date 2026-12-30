@@ -16,7 +16,7 @@ docker/  Image PHP-FPM et configuration Nginx
 
 | Domaine | Technologies |
 |---|---|
-| Backend | PHP 8.4 (Docker, ≥ 8.2 requis), Symfony 7.4, API Platform 4.3, Doctrine ORM 3.6 |
+| Backend | PHP 8.4 minimum, Symfony 7.4, API Platform 4.4, Doctrine ORM 3.8 |
 | Base de données | MySQL 8.0 |
 | Authentification | LexikJWTAuthenticationBundle, JWT en cookie `httpOnly` |
 | E-mails | Symfony Mailer, Twig, Mailpit en développement |
@@ -221,11 +221,13 @@ API
 - [x] Tests des providers, processors et extensions : lectures (#17), processors (#18), statuts de protection
 - [x] Retirer `PUT` de l'API : il remplace l'objet entier et aucun client ne s'en sert
 - [x] Trancher l'unité de `WeightRecord.weight` : grammes, en `int`
-- [ ] Mettre à jour les correctifs dans les contraintes actuelles (`composer update`)
-  et vérifier `composer audit` : 109 alertes de sécurité relevées en décembre 2026
+- [x] Mettre à jour les correctifs dans les contraintes actuelles (`composer update`)
+  et vérifier `composer audit` : plus aucune alerte fin décembre 2026
 
 Frontend
 
+- [ ] Mettre à jour les dépendances npm : 16 paquets vulnérables relevés par
+  `npm audit` en décembre 2026
 - [ ] Page « Mon profil » (entrée masquée dans le menu en attendant)
 - [ ] Revoir tout le design en fin de projet, pour une identité moins générique
 - [ ] Compléter l'accueil : suivi du poids, notifications, gestion de la récurrence
@@ -248,6 +250,11 @@ Dépôt
   d'urgence. PHP 8.4, le minimum de Symfony 8, est déjà en place.
 - [ ] API Platform 5, en suivant son guide de migration (groupes, processors,
   extensions)
+- [ ] Remplacer `#[ApiFilter]` par `#[QueryParameter]`, et les classes `SearchFilter`,
+  `OrderFilter`, etc. par `ExactFilter`, `SortFilter`, etc. : dépréciés depuis API
+  Platform 4.4, supprimés en 6.0
+- [ ] MySQL 8.4 : la 8.0 est dépréciée par Doctrine DBAL et ne sera plus prise en
+  charge en DBAL 5. À faire avant la mise en production.
 
 ### Mise en production
 

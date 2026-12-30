@@ -38,10 +38,10 @@ entièrement découplé.
 
 | Backend (`api/`) | | Frontend (`app/`) | |
 |---|---|---|---|
-| PHP | ≥ 8.2 | React | 19 |
+| PHP | ≥ 8.4 | React | 19 |
 | Symfony | 7.4 | Vite | 8 |
-| API Platform | 4.3 | React Router | 7 |
-| Doctrine ORM | 3.6 | React Hook Form | 7 |
+| API Platform | 4.4 | React Router | 7 |
+| Doctrine ORM | 3.8 | React Hook Form | 7 |
 | MySQL | 8.0 | CSS Modules | — |
 | LexikJWTAuthenticationBundle | 3.2 | | |
 
