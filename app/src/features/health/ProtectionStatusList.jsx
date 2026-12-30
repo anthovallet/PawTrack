@@ -6,12 +6,12 @@ const STATUS = {
   expired: {
     label: 'Expiré',
     className: 'expired',
-    detail: (date) => `depuis le ${formatDate(date)}`,
+    detail: (date) => `valable jusqu'au ${formatDate(date)}`,
   },
   expiring_soon: {
     label: 'À renouveler',
     className: 'soon',
-    detail: (date) => `avant le ${formatDate(date)}`,
+    detail: (date) => `au plus tard le ${formatDate(date)}`,
   },
   up_to_date: {
     label: 'À jour',
