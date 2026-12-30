@@ -16,7 +16,7 @@ docker/  Image PHP-FPM et configuration Nginx
 
 | Domaine | Technologies |
 |---|---|
-| Backend | PHP 8.4 (Docker, ≥ 8.2 requis), Symfony 7.4, API Platform 4.4, Doctrine ORM 3.8 |
+| Backend | PHP 8.4 minimum, Symfony 7.4, API Platform 4.4, Doctrine ORM 3.8 |
 | Base de données | MySQL 8.0 |
 | Authentification | LexikJWTAuthenticationBundle, JWT en cookie `httpOnly` |
 | E-mails | Symfony Mailer, Twig, Mailpit en développement |
@@ -250,8 +250,9 @@ Dépôt
   d'urgence. PHP 8.4, le minimum de Symfony 8, est déjà en place.
 - [ ] API Platform 5, en suivant son guide de migration (groupes, processors,
   extensions)
-- [ ] Remplacer `#[ApiFilter]` par `#[QueryParameter]` : déprécié depuis API
-  Platform 4.4, supprimé en 6.0
+- [ ] Remplacer `#[ApiFilter]` par `#[QueryParameter]`, et les classes `SearchFilter`,
+  `OrderFilter`, etc. par `ExactFilter`, `SortFilter`, etc. : dépréciés depuis API
+  Platform 4.4, supprimés en 6.0
 - [ ] MySQL 8.4 : la 8.0 est dépréciée par Doctrine DBAL et ne sera plus prise en
   charge en DBAL 5. À faire avant la mise en production.
 
