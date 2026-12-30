@@ -12,11 +12,12 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Le statut d'une protection à une date donnée. Calcul pur : ni base, ni
- * horloge, l'instant courant est fixé au 01/06/2030.
+ * horloge, l'instant courant est fixé au 01/06/2030 à 9 h 30. L'heure compte :
+ * à minuit pile, une comparaison à la seconde près passerait inaperçue.
  */
 final class ProtectionStatusCalculatorTest extends TestCase
 {
-    private const NOW = '2030-06-01';
+    private const NOW = '2030-06-01 09:30';
 
     public function testNeverReceivedProtectionHasNoDates(): void
     {
@@ -46,6 +47,8 @@ final class ProtectionStatusCalculatorTest extends TestCase
         yield 'échue la veille' => ['2029-05-31', '2030-05-31', ProtectionStatus::STATUS_EXPIRED];
         // Une protection qui échoit aujourd'hui vaut encore aujourd'hui.
         yield 'échoit aujourd\'hui' => ['2029-06-01', '2030-06-01', ProtectionStatus::STATUS_EXPIRING_SOON];
+        yield 'échoit aujourd\'hui, acte daté du soir' => ['2029-06-01 18:00', '2030-06-01', ProtectionStatus::STATUS_EXPIRING_SOON];
+        yield 'échue la veille, acte daté du soir' => ['2029-05-31 18:00', '2030-05-31', ProtectionStatus::STATUS_EXPIRED];
         yield 'échoit dans 14 jours' => ['2029-06-15', '2030-06-15', ProtectionStatus::STATUS_EXPIRING_SOON];
         yield 'échoit dans 29 jours' => ['2029-06-30', '2030-06-30', ProtectionStatus::STATUS_EXPIRING_SOON];
         // Le seuil est exclusif : à 30 jours pile, la protection est encore à jour.

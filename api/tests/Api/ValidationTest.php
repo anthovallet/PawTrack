@@ -10,6 +10,7 @@ use App\Entity\Breed;
 use App\Entity\MedicalEvent;
 use App\Entity\MedicalType;
 use App\Entity\User;
+use App\Entity\WeightRecord;
 use App\Kernel;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -119,7 +120,7 @@ class ValidationTest extends WebTestCase
         yield 'animal : nom vide' => ['animals', ['name' => ''], null, 'name'];
         yield 'animal : espèce absente' => ['animals', [], 'animalType', 'animalType'];
         yield 'animal : naissance absente' => ['animals', [], 'birthdate', 'birthdate'];
-        yield 'animal : naissance future' => ['animals', ['birthdate' => (new \DateTime('+1 day'))->format('Y-m-d')], null, 'birthdate'];
+        yield 'animal : naissance future' => ['animals', ['birthdate' => (new \DateTime('+2 days'))->format('Y-m-d')], null, 'birthdate'];
         yield 'animal : sexe absent' => ['animals', [], 'gender', 'gender'];
         yield 'animal : sexe inconnu' => ['animals', ['gender' => 'X'], null, 'gender'];
 
@@ -145,22 +146,22 @@ class ValidationTest extends WebTestCase
         yield 'poids : plus de 2 tonnes' => ['weight_records', ['weight' => 2_000_001], null, 'weight'];
         yield 'poids : date absente' => ['weight_records', [], 'recordedAt', 'recordedAt'];
         yield 'poids : date future' => ['weight_records', ['recordedAt' => (new \DateTime('+1 day'))->format(\DATE_ATOM)], null, 'recordedAt'];
-        yield 'poids : date juste au-delà de la marge' => ['weight_records', ['recordedAt' => (new \DateTime('+3 hours'))->format(\DATE_ATOM)], null, 'recordedAt'];
+        yield 'poids : date dans une heure' => ['weight_records', ['recordedAt' => (new \DateTime('+1 hour'))->format(\DATE_ATOM)], null, 'recordedAt'];
         yield 'poids : date avant la naissance' => ['weight_records', ['recordedAt' => '2019-12-31'], null, 'recordedAt'];
         yield 'poids : animal absent' => ['weight_records', [], 'animal', 'animal'];
     }
 
     /**
-     * Il y a un instant : refusé si la borne était 'today' (minuit). Dans une heure :
-     * la date du jour en France, vue par un serveur en UTC peu après minuit.
-     * Le jour de la naissance : première date possible.
+     * Il y a un instant : refusé si la borne était 'today' (minuit). Aujourd'hui en
+     * France : refusé peu après minuit si PHP était en UTC. Le jour de la naissance :
+     * première date possible.
      */
     #[DataProvider('provideAcceptedWeightDates')]
     public function testWeightDateIsAccepted(string $recordedAt): void
     {
         $this->post('weight_records', [
             ...$this->validPayload('weight_records'),
-            'recordedAt' => (new \DateTimeImmutable($recordedAt))->format(\DATE_ATOM),
+            'recordedAt' => $recordedAt,
         ]);
 
         self::assertResponseStatusCodeSame(201);
@@ -169,9 +170,25 @@ class ValidationTest extends WebTestCase
     /** @return iterable<string, array{string}> */
     public static function provideAcceptedWeightDates(): iterable
     {
-        yield 'il y a un instant' => ['-1 second'];
-        yield 'dans une heure' => ['+1 hour'];
+        yield 'il y a un instant' => [(new \DateTimeImmutable('-1 second'))->format(\DATE_ATOM)];
+        yield "aujourd'hui en France" => [(new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris')))->format('Y-m-d')];
         yield 'le jour de la naissance' => ['2020-01-01'];
+    }
+
+    /** La base n'a pas de fuseau : sans conversion, 23 h 30 UTC serait relu 23 h 30 à Paris. */
+    public function testDateSentInAnotherTimezoneKeepsItsInstant(): void
+    {
+        $this->post('weight_records', [
+            ...$this->validPayload('weight_records'),
+            'recordedAt' => '2026-11-01T23:30:00+00:00',
+        ]);
+        self::assertResponseStatusCodeSame(201);
+
+        // Oublie l'objet en mémoire, pour relire ce qui a vraiment été enregistré.
+        $this->em()->clear();
+        $record = $this->em()->getRepository(WeightRecord::class)->findOneBy(['animal' => $this->animal->getId()]);
+
+        self::assertSame('2026-11-02T00:30:00+01:00', $record->getRecordedAt()->format(\DATE_ATOM));
     }
 
     public function testBreedMustBelongToSpecies(): void

@@ -5,6 +5,14 @@ framework:
     # Note that the session will be started ONLY if you read or write from it.
     session: true
 
+    # Une date reçue avec un autre décalage (« 23:30Z ») est convertie dans le
+    # fuseau de l'application. Doctrine l'enregistre sans fuseau : non convertie,
+    # elle serait relue décalée.
+    serializer:
+        default_context:
+            datetime_timezone: !php/const App\Kernel::TIMEZONE
+            datetime_force_timezone: true
+
     #esi: true
     #fragments: true
 

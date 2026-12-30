@@ -1,8 +1,19 @@
 // Affichage
 
+/**
+ * Jour du calendrier d'une date de l'API, à minuit dans le fuseau du navigateur.
+ *
+ * L'API répond « 2026-12-29T00:00:00+01:00 ». `new Date(iso)` convertirait cet
+ * instant : à Londres, il est encore 23 h le 28. Un soin prévu le 29 reste prévu
+ * le 29 partout, on ne garde donc que le jour.
+ */
+function toLocalDay(iso) {
+  return new Date(`${iso.slice(0, 10)}T00:00`)
+}
+
 /** « 01 sept. 2026 ». */
 export function formatDate(iso) {
-  return new Date(iso).toLocaleDateString('fr-FR', {
+  return toLocalDay(iso).toLocaleDateString('fr-FR', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -11,7 +22,7 @@ export function formatDate(iso) {
 
 /** « 1 septembre 2026 ». */
 export function formatDateLong(iso) {
-  return new Date(iso).toLocaleDateString('fr-FR', {
+  return toLocalDay(iso).toLocaleDateString('fr-FR', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -20,21 +31,21 @@ export function formatDateLong(iso) {
 
 /** « 01 sept. », sans l'année. */
 export function formatDayMonth(iso) {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })
+  return toLocalDay(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })
 }
 
 /**
  * Âge en clair : « 2 ans », ou en mois avant le premier anniversaire.
  *
  * @param {string} birthIso
- * @param {{at?: string|Date, withMonths?: boolean}} [options]
+ * @param {{at?: string, withMonths?: boolean}} [options]
  *   `at` : date à laquelle calculer l'âge, aujourd'hui par défaut.
  *   `withMonths` : « 6 ans 3 mois » au lieu de « 6 ans ».
  * @returns {string} '' si `at` précède la naissance
  */
-export function formatAge(birthIso, { at = new Date(), withMonths = false } = {}) {
-  const birth = new Date(birthIso)
-  const end = new Date(at)
+export function formatAge(birthIso, { at = todayInput(), withMonths = false } = {}) {
+  const birth = toLocalDay(birthIso)
+  const end = toLocalDay(at)
 
   let months = (end.getFullYear() - birth.getFullYear()) * 12 + (end.getMonth() - birth.getMonth())
 

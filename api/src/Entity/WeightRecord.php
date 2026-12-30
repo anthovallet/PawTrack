@@ -62,10 +62,8 @@ class WeightRecord
     #[Groups(['weight:write'])]
     #[Assert\NotNull]
     // Pas 'today' (minuit) : la date peut porter une heure, et une pesée faite plus
-    // tôt dans la journée serait refusée. Les deux heures de marge couvrent l'écart
-    // entre la France et PHP, en UTC : peu après minuit, la date du jour envoyée
-    // par le formulaire y est encore celle du lendemain.
-    #[Assert\LessThanOrEqual('+2 hours', message: 'La date de pesée ne peut pas être dans le futur.')]
+    // tôt dans la journée serait refusée.
+    #[Assert\LessThanOrEqual('now', message: 'La date de pesée ne peut pas être dans le futur.')]
     private ?\DateTimeImmutable $recordedAt = null;
 
     #[ORM\ManyToOne(inversedBy: 'weightRecords')]
