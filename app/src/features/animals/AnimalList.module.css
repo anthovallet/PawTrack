@@ -6,35 +6,33 @@
   padding: 0;
   display: grid;
   gap: 16px;
-  grid-template-columns: repeat(3, 1fr); /* PC : 3 par ligne → ~33% par carte */
-
-  /* Mobile : 1 seule colonne → chaque carte prend 100% */
-  @media (max-width: 768px) {
-    grid-template-columns: 1fr;
-  }
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
 }
 
-/* Une carte animal : douce, cliquable au ressenti (léger soulèvement au survol). */
+/* Une carte animal, cliquable en entier. */
 .card {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
   padding: 20px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  transition: box-shadow 0.2s ease, transform 0.2s ease;
+  height: 100%;
+  box-sizing: border-box;
+  background: var(--bg);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  transition: border-color 0.2s ease;
   /* .card est maintenant un <Link> : on neutralise le style de lien. */
   text-decoration: none;
   color: inherit;
 }
 
 .card:hover {
-  box-shadow: var(--shadow-hover);
-  transform: translateY(-2px);
-  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* Pastille "avatar" en attendant les vraies photos (champ `photo` plus tard). */
@@ -42,14 +40,12 @@
   width: 56px;
   height: 56px;
   border-radius: var(--radius-pill);
-  background: var(--accent-soft);
+  background: var(--brand);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 28px;
-  /* L'emoji portait ses propres couleurs ; un SVG FontAwesome hérite de
-     `currentColor`. Sans cette ligne, la patte prendrait la couleur du texte. */
-  color: var(--accent);
+  color: #fff;
 }
 
 .name {

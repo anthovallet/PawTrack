@@ -2,6 +2,10 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-h);
   text-decoration: none;
   border-radius: var(--radius-sm);
 }
@@ -11,20 +15,7 @@
 }
 
 .mark {
-  width: 34px;
-  height: 34px;
-  fill: currentColor;
-  color: var(--accent);
-}
-
-.name {
-  font-family: var(--heading);
-  font-size: 1.35rem;
-  font-weight: 700;
-  letter-spacing: -0.4px;
-  color: var(--text-h);
-}
-
-.accent {
-  color: var(--accent);
+  width: 36px;
+  height: 36px;
+  fill: var(--accent);
 }

@@ -9,7 +9,7 @@ import styles from './Button.module.css'
  *
  * @param {{
  *   to: string,
- *   variant?: 'primary'|'secondary',
+ *   variant?: 'primary'|'secondary'|'inverse',
  *   icon?: React.ReactNode,
  *   children: React.ReactNode
  * }} props

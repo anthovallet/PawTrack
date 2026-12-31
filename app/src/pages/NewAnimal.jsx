@@ -13,7 +13,7 @@ function NewAnimal() {
 
   return (
     <section className={styles.page}>
-      <Link to="/dashboard" className={styles.back}>← Retour au tableau de bord</Link>
+      <Link to="/dashboard" className={styles.back}>Retour au tableau de bord</Link>
 
       <header className={styles.header}>
         <span className={styles.avatar}><Icon name="paw" /></span>

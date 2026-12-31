@@ -1,11 +1,14 @@
-/* Le panneau doux, réutilisable partout dans l'app. */
+/* Le panneau réutilisable partout dans l'app. */
 .card {
   background: var(--surface);
-  border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 24px;
-  margin-bottom: 20px;
+  padding: 26px 32px;
+  margin-bottom: 24px;
+
+  @media (max-width: 768px) {
+    padding: 20px;
+    margin-bottom: 16px;
+  }
 }
 
 /* En-tête du panneau : titre à gauche, action éventuelle à droite.

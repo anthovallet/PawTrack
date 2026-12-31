@@ -1,0 +1,22 @@
+/* Trois pistes : marge, contenu, marge. Une page occupe la piste centrale ; celle
+   qui a besoin de fonds d'un bord à l'autre (l'accueil) prend toute la ligne avec
+   `grid-column: 1 / -1`. */
+.main {
+  --gutter: 20px;
+
+  display: grid;
+  grid-template-columns:
+    minmax(var(--gutter), 1fr)
+    minmax(0, 1240px)
+    minmax(var(--gutter), 1fr);
+
+  @media (max-width: 480px) {
+    --gutter: 16px;
+  }
+}
+
+/* :where() ne pèse rien dans la cascade : la règle de la page gagne toujours,
+   quel que soit l'ordre de chargement des feuilles. */
+:where(.main > *) {
+  grid-column: 2;
+}

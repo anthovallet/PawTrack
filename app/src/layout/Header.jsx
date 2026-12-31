@@ -1,5 +1,4 @@
 import ButtonLink from '@/components/ui/ButtonLink'
-import Icon from '@/components/ui/Icon'
 import { useAuth } from '@/context/AuthContext'
 import UserMenu from '@/features/auth/UserMenu'
 import Logo from './Logo'
@@ -14,23 +13,25 @@ function Header() {
 
   return (
     <header className={styles.header}>
-      <Logo />
+      <div className={styles.inner}>
+        <Logo />
 
-      {/* Rien tant que /api/me n'a pas répondu : sinon les boutons visiteur
-          s'afficheraient une fraction de seconde chez un utilisateur connecté. */}
-      {!loading &&
-        (user ? (
-          <UserMenu />
-        ) : (
-          <nav className={styles.guestNav} aria-label="Compte">
-            <ButtonLink to="/login" variant="secondary" icon={<Icon name="login" />}>
-              Connexion
-            </ButtonLink>
-            <ButtonLink to="/register" icon={<Icon name="register" />}>
-              Inscription
-            </ButtonLink>
-          </nav>
-        ))}
+        {/* Rien tant que /api/me n'a pas répondu : sinon les boutons visiteur
+            s'afficheraient une fraction de seconde chez un utilisateur connecté. */}
+        {!loading &&
+          (user ? (
+            <UserMenu />
+          ) : (
+            <nav className={styles.guestNav} aria-label="Compte">
+              <ButtonLink to="/login" variant="secondary">
+                Connexion
+              </ButtonLink>
+              <span className={styles.register}>
+                <ButtonLink to="/register">Inscription</ButtonLink>
+              </span>
+            </nav>
+          ))}
+      </div>
     </header>
   )
 }

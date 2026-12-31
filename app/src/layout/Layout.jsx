@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import FlashMessage from '@/components/ui/FlashMessage'
 import Header from './Header'
+import styles from './Layout.module.css'
 
 /**
  * Coque commune à toutes les pages : en-tête, message flash transporté par
@@ -40,7 +41,7 @@ function Layout() {
 
       <Header />
 
-      <main>
+      <main className={styles.main}>
         <Outlet />
       </main>
     </>

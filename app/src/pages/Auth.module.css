@@ -10,9 +10,7 @@
   max-width: 420px;
   padding: 32px;
   background: var(--surface);
-  border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
   box-sizing: border-box;
 
   @media (max-width: 480px) {

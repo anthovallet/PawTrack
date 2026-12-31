@@ -9,12 +9,10 @@
 .back {
   display: inline-block;
   margin: 16px 0;
-  color: var(--text-muted);
-  text-decoration: none;
-  font-size: 0.9rem;
-}
-.back:hover {
+  padding: 6px 0;
+  font-weight: 600;
   color: var(--accent);
+  text-underline-offset: 4px;
 }
 
 .header {
@@ -28,11 +26,11 @@
   width: 56px;
   height: 56px;
   border-radius: var(--radius-pill);
-  background: var(--accent-soft);
+  background: var(--brand);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 28px;
   flex-shrink: 0;
-  color: var(--accent);
+  color: #fff;
 }

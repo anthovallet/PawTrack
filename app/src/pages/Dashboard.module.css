@@ -17,10 +17,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 12px;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 6px 14px;
   font-weight: 600;
   font-size: 0.85rem;
-  color: #fff;
+  color: var(--on-accent);
   text-decoration: none;
   background: var(--accent);
   border: 1px solid var(--accent);
@@ -40,18 +42,17 @@
 /* (Les états loading/erreur/vide ont déménagé dans AsyncSection.module.css) */
 
 /* Layout du dashboard : 2 colonnes sur PC.
-   Les "fr" = les proportions : 7fr 3fr → 70/30. Change ces deux chiffres
-   pour ajuster (2fr 1fr ≈ 67/33, 3fr 1fr = 75/25, 1fr 1fr = 50/50).
    align-items: start → chaque carte garde sa hauteur naturelle. */
 .grid {
   display: grid;
-  grid-template-columns: 7fr 3fr;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
   gap: 24px;
   align-items: start;
-  margin-top: 30px;
+  margin-top: 24px;
 
   /* Mobile : les deux panneaux passent l'un sous l'autre. */
-  @media (max-width: 768px) {
-    grid-template-columns: 1fr;
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
 }

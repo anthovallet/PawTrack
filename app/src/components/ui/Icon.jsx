@@ -3,13 +3,12 @@ import { config } from '@fortawesome/fontawesome-svg-core'
 import '@fortawesome/fontawesome-svg-core/styles.css'
 import {
   faPaw,
-  faHourglassHalf,
-  faClockRotateLeft,
   faArrowsRotate,
   faPlus,
   faXmark,
   faTrash,
   faTriangleExclamation,
+  faCheck,
   faCircleCheck,
   faRightFromBracket,
   faRightToBracket,
@@ -17,11 +16,7 @@ import {
   faCircleUser,
   faChevronDown,
   faMoon,
-  faPen,
   faSun,
-  faBell,
-  faBookMedical,
-  faShieldHeart,
   faWeightScale,
 } from '@fortawesome/free-solid-svg-icons'
 
@@ -35,13 +30,12 @@ config.autoAddCss = false
 // entier) permet le tree-shaking.
 const ICONS = {
   paw: faPaw,
-  todo: faHourglassHalf,
-  history: faClockRotateLeft,
   automation: faArrowsRotate,
   plus: faPlus,
   close: faXmark,
   delete: faTrash,
   warning: faTriangleExclamation,
+  check: faCheck,
   visit: faCircleCheck,
   logout: faRightFromBracket,
   login: faRightToBracket,
@@ -50,10 +44,6 @@ const ICONS = {
   chevronDown: faChevronDown,
   dark: faMoon,
   light: faSun,
-  edit: faPen,
-  reminder: faBell,
-  record: faBookMedical,
-  protection: faShieldHeart,
   weight: faWeightScale,
 }
 

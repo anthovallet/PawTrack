@@ -4,7 +4,7 @@ import styles from './Button.module.css'
  * Bouton d'action du kit UI.
  *
  * @param {{
- *   variant?: 'primary'|'secondary'|'danger',
+ *   variant?: 'primary'|'secondary'|'danger'|'inverse'|'inverseOutline',
  *   type?: string,
  *   icon?: React.ReactNode,
  *   children: React.ReactNode

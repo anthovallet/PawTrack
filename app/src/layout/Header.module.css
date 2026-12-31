@@ -1,15 +1,34 @@
+/* Le fond va d'un bord à l'autre de l'écran, le contenu suit la largeur de page. */
 .header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.inner {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 18px 0;
-  border-bottom: 1px solid var(--border);
+  width: min(1240px, 100% - 40px);
+  min-height: 72px;
+  margin-inline: auto;
+
+  @media (max-width: 480px) {
+    width: calc(100% - 32px);
+    min-height: 64px;
+  }
 }
 
 .guestNav {
   display: flex;
-  flex-wrap: wrap;
   gap: 10px;
+}
+
+/* Petit écran : le logo et deux boutons ne tiennent pas sur une ligne.
+   L'inscription est déjà le bouton principal de l'accueil, et la page de
+   connexion y mène aussi. */
+@media (max-width: 480px) {
+  .register {
+    display: none;
+  }
 }

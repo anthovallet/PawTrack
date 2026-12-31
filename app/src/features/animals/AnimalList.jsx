@@ -17,7 +17,7 @@ function AnimalList({ animals }) {
             <span className={styles.name}>{animal.name}</span>
             {/* `breed` est nullable : filter(Boolean) évite un séparateur orphelin. */}
             <span className={styles.meta}>
-              {[animal.animalType?.name, animal.breed?.name].filter(Boolean).join(' · ')}
+              {[animal.animalType?.name, animal.breed?.name].filter(Boolean).join(', ')}
             </span>
           </Link>
         </li>

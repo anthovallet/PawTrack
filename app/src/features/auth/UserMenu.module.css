@@ -6,10 +6,19 @@
 
 /* Un email long ne doit pas pousser le logo hors de l'écran. */
 .name {
-  max-width: 18ch;
+  max-width: min(18ch, 26vw);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+
+  /* Très petit écran : masqué à l'œil, toujours lu par les lecteurs d'écran.
+     `display: none` laisserait le bouton sans nom. */
+  @media (max-width: 400px) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
 }
 
 .error {
