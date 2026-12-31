@@ -1,122 +1,155 @@
+import { useRef } from 'react'
+import dogPhoto from '@/assets/images/dog.jpg'
+import Button from '@/components/ui/Button'
 import ButtonLink from '@/components/ui/ButtonLink'
 import Icon from '@/components/ui/Icon'
+import AnimalSummary from '@/features/animals/AnimalSummary'
+import ProtectionStatusList from '@/features/health/ProtectionStatusList'
+import RecurrenceDemo from '@/features/home/RecurrenceDemo'
+import ReminderDemo from '@/features/home/ReminderDemo'
+import Step from '@/features/home/Step'
+import VisitDemo from '@/features/home/VisitDemo'
+import { dateInDays } from '@/utils/dates'
 import styles from './Home.module.css'
 
 // Uniquement des fonctionnalités livrées : la page doit dire ce que l'app fait.
-const FEATURES = [
-  {
-    icon: 'record',
-    title: 'Un carnet médical complet',
-    text: 'Vaccins, vermifuges, visites : chaque soin est noté avec sa date et vos remarques, pour chacun de vos animaux.',
-  },
-  {
-    icon: 'automation',
-    title: 'Des soins récurrents qui se planifient seuls',
-    text: 'Indiquez « tous les 3 mois » une fois : la prochaine échéance est créée dès que la précédente est faite.',
-  },
-  {
-    icon: 'reminder',
-    title: 'Un rappel avant chaque échéance',
-    text: 'Un e-mail sept jours avant, puis la veille. Plusieurs soins le même matin ? Un seul message les regroupe.',
-  },
-  {
-    icon: 'protection',
-    title: 'Ses protections en un coup d’œil',
-    text: 'Rage, CHPPiL… Voyez ce qui est à jour, ce qui expire bientôt et ce qui n’a jamais été fait.',
-  },
+const POINTS = [
+  'Vaccins, vermifuges, antiparasitaires et visites au même endroit',
+  'Un e-mail 7 jours avant chaque soin, puis la veille',
+  'Tous vos animaux dans un seul compte',
 ]
 
-const STEPS = [
-  { title: 'Ajoutez votre animal', text: 'Son espèce, sa race, sa date de naissance.' },
-  { title: 'Notez ses soins', text: 'Ceux qui sont faits, ceux à venir, ceux qui reviennent.' },
-  { title: 'Laissez-vous rappeler', text: 'Un e-mail arrive avant chaque échéance.' },
+// Données d'exemple, au format de l'API pour passer par les vrais composants. Les
+// dates partent d'aujourd'hui : écrites en dur, elles finiraient par être passées.
+const UPCOMING = [
+  { name: 'Vaccin rage', animal: 'Vangogh', when: 'dans 5 jours', soon: true },
+  { name: 'Antipuces et tiques', animal: 'Vangogh', when: 'dans 24 jours' },
+  { name: 'Vaccin typhus', animal: 'Monet', when: 'dans 40 jours' },
 ]
 
-// Aperçu décoratif du tableau de bord, avec des données d'exemple.
-const PREVIEW = [
-  { name: 'Vermifuge', animal: 'Vangogh', when: 'dans 3 jours', tone: 'soon' },
-  { name: 'Rappel CHPPiL', animal: 'Monet', when: 'dans 12 jours', tone: 'soon' },
-  { name: 'Antiparasitaire', animal: 'Vangogh', when: 'fait le 2 nov.', tone: 'done' },
-]
+const EXAMPLE_ANIMAL = {
+  name: 'Vangogh',
+  gender: 'M',
+  birthdate: '2024-06-28',
+  animalType: { name: 'Chien' },
+  breed: { name: 'Teckel' },
+}
+
+const EXAMPLE_STATUSES = [
+  { id: 'rage', name: 'Vaccin rage', status: 'expiring_soon', days: 5 },
+  { id: 'parasites', name: 'Antipuces et tiques', status: 'expiring_soon', days: 24 },
+  { id: 'worms', name: 'Vermifuge', status: 'up_to_date', days: 83 },
+  { id: 'chp', name: 'Vaccin CHP', status: 'up_to_date', days: 155 },
+  { id: 'lepto', name: 'Vaccin L', status: 'up_to_date', days: 155 },
+].map(({ name, days, ...status }) => ({
+  ...status,
+  expiresAt: dateInDays(days),
+  protection: { name },
+}))
 
 /** Page d'accueil des visiteurs. */
 function Home() {
+  const exampleRef = useRef(null)
+
   return (
     <div className={styles.home}>
-      <section className={styles.hero}>
-        <div className={styles.heroText}>
-          <p className={styles.eyebrow}>Carnet de santé pour chiens et chats</p>
-          <h1 className={styles.heroTitle}>Ne ratez plus jamais un vaccin ou un vermifuge.</h1>
-          <p className={styles.lead}>
-            PawTrack garde l’historique médical de vos animaux et vous prévient avant
-            chaque échéance. Fini les carnets égarés et les rappels oubliés.
-          </p>
-          <div className={styles.actions}>
-            <ButtonLink to="/register" icon={<Icon name="register" />}>
-              Créer un compte
-            </ButtonLink>
-            <ButtonLink to="/login" variant="secondary">
-              J’ai déjà un compte
-            </ButtonLink>
+      <section className={`${styles.band} ${styles.white}`}>
+        <div className={`${styles.inner} ${styles.hero}`}>
+          <div>
+            <h1 className={styles.heroTitle}>Ne ratez plus jamais un vaccin ou un vermifuge.</h1>
+            <p className={styles.lead}>
+              PawTrack est le carnet de santé en ligne de votre chien ou de votre chat. Il garde
+              ses soins en mémoire et vous prévient quand il faut les refaire.
+            </p>
+            <ul className={styles.points}>
+              {POINTS.map((point) => (
+                <li key={point}>
+                  <Icon name="check" className={styles.pointIcon} /> {point}
+                </li>
+              ))}
+            </ul>
+            <div className={styles.actions}>
+              <ButtonLink to="/register">Créer un compte</ButtonLink>
+              <Button variant="secondary" onClick={() => exampleRef.current.scrollIntoView()}>
+                Voir un exemple
+              </Button>
+            </div>
+          </div>
+
+          <div>
+            <img
+              src={dogPhoto}
+              width="960"
+              height="640"
+              className={styles.photo}
+              alt="Un chien couché sur un tapis, ses jouets entre les pattes"
+            />
+            <div className={styles.upcoming}>
+              <h2 className={styles.upcomingTitle}>Prochains soins</h2>
+              <ul>
+                {UPCOMING.map((item) => (
+                  <li key={item.name}>
+                    <span>
+                      <strong>{item.name}</strong> {item.animal}
+                    </span>
+                    <span className={item.soon ? styles.soon : styles.later}>{item.when}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
+      </section>
 
-        <div className={styles.preview} aria-hidden="true">
-          <p className={styles.previewTitle}>
-            <Icon name="reminder" /> Prochaines échéances
+      <section className={`${styles.band} ${styles.white} ${styles.ruled}`}>
+        <div className={styles.inner}>
+          <h2 className={styles.sectionTitle}>
+            Vous notez un soin, PawTrack s’occupe de la suite
+          </h2>
+          <Step
+            title="Cochez ce qui a été fait"
+            text="Au retour du vétérinaire ou après un vermifuge à la maison. La date et vos notes sont rangées dans son carnet."
+          >
+            <VisitDemo />
+          </Step>
+          <Step
+            title="La prochaine date se calcule toute seule"
+            text="Vous indiquez une fois « tous les 3 mois ». PawTrack compte à partir du jour où le soin a vraiment été fait."
+          >
+            <RecurrenceDemo />
+          </Step>
+          <Step
+            title="Vous recevez un e-mail à temps"
+            text="Une semaine avant pour prendre rendez-vous, puis la veille pour ne pas oublier."
+          >
+            <ReminderDemo />
+          </Step>
+        </div>
+      </section>
+
+      <section ref={exampleRef} className={styles.band}>
+        <div className={styles.inner}>
+          <h2 className={styles.sectionTitle}>Toute sa santé sur une seule page</h2>
+          <p className={styles.sectionText}>
+            La fiche de Vangogh, par exemple : on voit tout de suite ce qui est à jour et ce qu’il
+            faut prévoir.
           </p>
-          <ul className={styles.previewList}>
-            {PREVIEW.map((item) => (
-              <li key={item.name} className={styles.previewItem}>
-                <span>
-                  <strong>{item.name}</strong>
-                  <span className={styles.previewAnimal}>{item.animal}</span>
-                </span>
-                <span className={item.tone === 'done' ? styles.badgeDone : styles.badgeSoon}>
-                  {item.when}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <AnimalSummary animal={EXAMPLE_ANIMAL} heading="h3">
+            <h3>Protections</h3>
+            <ProtectionStatusList statuses={EXAMPLE_STATUSES} />
+          </AnimalSummary>
         </div>
       </section>
 
-      <section className={styles.section} aria-labelledby="features-title">
-        <h2 id="features-title" className={styles.sectionTitle}>
-          Tout le suivi médical, au même endroit
-        </h2>
-        <div className={styles.features}>
-          {FEATURES.map((feature) => (
-            <article key={feature.title} className={styles.feature}>
-              <span className={styles.featureIcon}>
-                <Icon name={feature.icon} />
-              </span>
-              <h3 className={styles.featureTitle}>{feature.title}</h3>
-              <p>{feature.text}</p>
-            </article>
-          ))}
+      <section className={`${styles.band} ${styles.brand}`}>
+        <div className={`${styles.inner} ${styles.cta}`}>
+          <h2 className={styles.sectionTitle}>
+            Son carnet de santé, toujours à portée de main
+          </h2>
+          <ButtonLink to="/register" variant="inverse">
+            Créer un compte
+          </ButtonLink>
         </div>
-      </section>
-
-      <section className={styles.section} aria-labelledby="steps-title">
-        <h2 id="steps-title" className={styles.sectionTitle}>
-          Comment ça marche
-        </h2>
-        <ol className={styles.steps}>
-          {STEPS.map((step) => (
-            <li key={step.title} className={styles.step}>
-              <h3 className={styles.featureTitle}>{step.title}</h3>
-              <p>{step.text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className={styles.cta}>
-        <h2 className={styles.ctaTitle}>Son carnet de santé, prêt en deux minutes.</h2>
-        <ButtonLink to="/register" icon={<Icon name="register" />}>
-          Créer un compte
-        </ButtonLink>
       </section>
     </div>
   )

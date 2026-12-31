@@ -231,7 +231,7 @@ Frontend
 - [ ] Alimenter les races par migration : la table `breed` est vide, le champ
   « Race » ne propose rien
 - [ ] Page « Mon profil » (entrée masquée dans le menu en attendant)
-- [ ] Revoir tout le design en fin de projet, pour une identité moins générique
+- [x] Revoir tout le design, pour une identité moins générique
 - [ ] Compléter l'accueil : suivi du poids, notifications, gestion de la récurrence
 - [x] Édition et suppression d'un animal
 - [x] Édition et suppression d'un soin récurrent
