@@ -1,19 +1,52 @@
 import Icon from '@/components/ui/Icon'
+import CalendarDay from './CalendarDay'
 import styles from './MedicalEventList.module.css'
-import { formatDate, toDateInput, todayInput } from '@/utils/dates'
+import { daysUntil, formatDate, formatDaysUntil, toDateInput } from '@/utils/dates'
 
-// Comparaison au JOUR : `doneAt` porte l'heure du clic, qui diffère toujours de
-// l'heure prévue. Comparer les horodatages afficherait la mention en permanence.
-function isSameDay(a, b) {
-  return toDateInput(a) === toDateInput(b)
+// L'échéance passe en orange une semaine avant, en même temps que part le
+// premier rappel par e-mail.
+const SOON_IN_DAYS = 7
+
+/** Échéance à faire : sa date en feuille de calendrier et le temps restant. */
+function TodoContent({ event, type }) {
+  // En retard à partir du lendemain : il reste toute la journée pour agir.
+  const days = daysUntil(event.date)
+  const overdue = days < 0
+  const urgency = overdue ? styles.overdue : days <= SOON_IN_DAYS ? styles.soon : ''
+
+  return (
+    <>
+      <CalendarDay date={event.date} late={overdue} />
+      <span className={styles.name}>{event.name}</span>
+      <span className={styles.type}>{type}</span>
+      <span className={`${styles.when} ${urgency}`}>{formatDaysUntil(event.date)}</span>
+    </>
+  )
+}
+
+/** Événement fait, en une ligne : un historique est long, il doit être dense. */
+function DoneContent({ event, type }) {
+  // Signalé seulement si la réalisation a glissé par rapport au prévu. Comparaison
+  // au JOUR : `doneAt` peut porter l'heure du clic, qui diffère toujours de
+  // l'heure prévue.
+  const offSchedule = event.doneAt && toDateInput(event.date) !== toDateInput(event.doneAt)
+
+  return (
+    <>
+      <span className={styles.doneDate}>{formatDate(event.doneAt ?? event.date)}</span>
+      <span className={styles.name}>{event.name}</span>
+      <span className={styles.type}>{type}</span>
+      {offSchedule && <span className={styles.planned}>prévu le {formatDate(event.date)}</span>}
+    </>
+  )
 }
 
 /**
  * Liste d'événements médicaux, utilisée aussi bien sur le tableau de bord que
  * sur la fiche d'un animal.
  *
- * Le composant ne connaît ni l'API ni la notion de « fait » : il signale
- * seulement qu'une ligne a été choisie, et laisse le parent décider de la suite.
+ * Le composant ne connaît pas l'API : il signale seulement qu'une ligne a été
+ * choisie, et laisse le parent décider de la suite.
  *
  * `onValidate` ajoute un raccourci sur les lignes ouvertes, distinct de
  * `onSelect` : la ligne ouvre l'édition, le ✓ enregistre une visite.
@@ -29,77 +62,43 @@ function MedicalEventList({ events, showAnimal = true, onSelect, onValidate }) {
   return (
     <ul className={styles.list}>
       {events.map((event) => {
+        const type = showAnimal
+          ? `${event.animal.name}, ${event.medicalType.name}`
+          : event.medicalType.name
         // Le statut est dérivé de la donnée plutôt que reçu en prop : le
         // composant reste cohérent quel que soit l'écran qui l'utilise.
-        // En retard à partir du lendemain : il reste toute la journée pour agir.
-        // Au jour près, car comparer des instants dépendrait du fuseau du navigateur.
-        const overdue = !event.isDone && toDateInput(event.date) < todayInput()
-
-        const itemClass = [
-          styles.item,
-          overdue && styles.overdue,
-          event.isDone && styles.done,
-        ]
-          .filter(Boolean)
-          .join(' ')
-
-        // Signalé seulement si la réalisation a glissé par rapport au prévu :
-        // sur un événement fait le jour dit, la mention n'apprendrait rien.
-        const doneOffSchedule =
-          event.isDone && event.doneAt && !isSameDay(event.date, event.doneAt)
-
-        // Deux colonnes de deux lignes plutôt que trois lignes empilées : la
-        // mention « Fait le » se loge en face du type au lieu d'ajouter une
-        // ligne à la carte.
-        const content = (
-          <>
-            <div className={styles.main}>
-              <span className={styles.name}>{event.name}</span>
-              <div className={styles.sub}>
-                <span className={styles.type}>{event.medicalType.name}</span>
-                {showAnimal && <span className={styles.meta}>{event.animal.name}</span>}
-                {overdue && <span className={styles.badge}>En retard</span>}
-              </div>
-            </div>
-
-            <div className={styles.dates}>
-              <span className={styles.date}>{formatDate(event.date)}</span>
-              {doneOffSchedule && (
-                <span className={styles.doneAt}>Fait le {formatDate(event.doneAt)}</span>
-              )}
-            </div>
-          </>
-        )
+        const Content = event.isDone ? DoneContent : TodoContent
+        const bodyClass = `${styles.body} ${event.isDone ? styles.done : styles.todo}`
 
         return (
-          <li key={event.id} className={itemClass}>
-            {/* Côte à côte et non imbriquées : un <button> dans un <button>
-                est du HTML invalide. */}
-            <div className={styles.row}>
-              {onSelect ? (
-                <button
-                  type="button"
-                  className={`${styles.body} ${styles.trigger}`}
-                  onClick={() => onSelect(event)}
-                >
-                  {content}
-                </button>
-              ) : (
-                <div className={styles.body}>{content}</div>
-              )}
+          // Côte à côte et non imbriquées : un <button> dans un <button> est du
+          // HTML invalide.
+          <li key={event.id} className={styles.item}>
+            {onSelect ? (
+              <button
+                type="button"
+                className={`${bodyClass} ${styles.trigger}`}
+                onClick={() => onSelect(event)}
+              >
+                <Content event={event} type={type} />
+              </button>
+            ) : (
+              <div className={bodyClass}>
+                <Content event={event} type={type} />
+              </div>
+            )}
 
-              {onValidate && !event.isDone && (
-                <button
-                  type="button"
-                  className={styles.validate}
-                  onClick={() => onValidate(event)}
-                  title="Marquer comme fait"
-                  aria-label={`Marquer « ${event.name} » comme fait`}
-                >
-                  <Icon name="visit" />
-                </button>
-              )}
-            </div>
+            {onValidate && !event.isDone && (
+              <button
+                type="button"
+                className={styles.validate}
+                onClick={() => onValidate(event)}
+                title="Marquer comme fait"
+                aria-label={`Marquer « ${event.name} » comme fait`}
+              >
+                <Icon name="check" />
+              </button>
+            )}
           </li>
         )
       })}

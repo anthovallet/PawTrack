@@ -4,131 +4,24 @@
 
 .back {
   display: inline-block;
-  margin: 16px 0;
-  color: var(--text-muted);
-  text-decoration: none;
-  font-size: 0.9rem;
-}
-.back:hover {
+  margin: 12px 0 8px;
+  padding: 6px 0;
+  font-weight: 600;
   color: var(--accent);
+  text-underline-offset: 4px;
 }
 
-/* Identité à gauche, protections à droite, à parts égales. `minmax(0, 1fr)`
-   plutôt que `1fr` seul : le minimum d'une piste vaut `auto` par défaut, donc
-   un contenu long refuserait de se comprimer et déborderait. */
-.header {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-  align-items: start;
-  margin-bottom: 24px;
-  padding: 20px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-
-  /* Mobile : les protections passent sous l'identité. */
-  @media (max-width: 900px) {
-    grid-template-columns: 1fr;
-  }
-}
-
-.identityHead {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.identityHead h1 {
-  margin: 0;
-}
-
-/* Le bouton « Modifier » se range à droite du nom. */
-.identityHead > button {
-  margin-left: auto;
-}
-
-/* Deux colonnes fixes : un bloc 2×2 se lit comme une fiche, là où quatre
-   paires alignées redeviendraient une ligne de texte. */
-.facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 16px;
-  margin: 0;
-}
-
-.facts dt {
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-  margin-bottom: 2px;
-}
-
-.facts dd {
-  margin: 0;
-  font-size: 0.9rem;
-  color: var(--text-h);
-}
-
-.age {
-  display: block;
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
-/* Filet vertical entre les deux colonnes, horizontal une fois empilées. */
-.protections {
-  border-left: 1px solid var(--border);
-  padding-left: 24px;
-
-  @media (max-width: 900px) {
-    border-left: none;
-    border-top: 1px solid var(--border);
-    padding-left: 0;
-    padding-top: 16px;
-  }
-}
-
-.protectionsTitle {
-  margin: 0 0 8px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-}
-
-.avatar {
-  width: 64px;
-  height: 64px;
-  border-radius: var(--radius-pill);
-  background: var(--accent-soft);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 32px;
-  flex-shrink: 0;
-  /* Un SVG FontAwesome se colore via `currentColor` (cf. AnimalList). */
-  color: var(--accent);
-}
-
-.meta {
-  color: var(--text-muted);
-}
-
-/* Les 3 panneaux empilés, bien espacés. */
+/* Carnet et poids à gauche, automatisations et actions à droite. */
 .grid {
   display: grid;
-  grid-template-columns: 7fr 3fr;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 3.4fr);
   gap: 24px;
   align-items: start;
 
-  /* Mobile : les deux panneaux passent l'un sous l'autre. */
-  @media (max-width: 768px) {
-    grid-template-columns: 1fr;
+  /* Les deux colonnes passent l'une sous l'autre. */
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
 }
 
@@ -148,23 +41,20 @@
 
 /* dvh et non vh : sur mobile, `vh` ignore la barre d'adresse et déborde. */
 .scrollBody {
-  max-height: 38dvh;
+  max-height: max(38dvh, 420px);
   overflow-y: auto;
-
-  /* Réserve la gouttière de la scrollbar en permanence : le contenu ne
-     "saute" pas de quelques pixels quand la barre apparaît/disparaît. */
-  scrollbar-gutter: stable;
 
   /* Arrivé en bas de la liste, on ne "contamine" pas le scroll de la page :
      la molette s'arrête là au lieu de faire défiler tout le document. */
   overscroll-behavior: contain;
 }
 
-/* Mobile : les cartes s'empilent déjà, un plafond aussi bas donnerait des
-   mini-fenêtres illisibles. On desserre. */
-@media (max-width: 768px) {
+/* Colonnes empilées : plus rien à côté à garder en vue, et une zone qui défile
+   dans une page qui défile piège le doigt. La liste prend sa hauteur naturelle. */
+@media (max-width: 900px) {
   .scrollBody {
-    max-height: 60dvh;
+    max-height: none;
+    overflow: visible;
   }
 }
 
@@ -174,7 +64,7 @@
   margin-top: 12px;
   padding: 10px;
   font: inherit;
-  font-size: 0.9rem;
+  font-weight: 600;
   color: var(--accent);
   background: var(--accent-soft);
   border: 1px solid transparent;

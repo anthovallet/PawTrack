@@ -35,6 +35,38 @@ export function formatDayMonth(iso) {
 }
 
 /**
+ * Jour et mois séparés, pour un affichage en feuille de calendrier.
+ *
+ * @returns {{day: number, month: string}} ex. { day: 24, month: 'déc. 2026' }
+ */
+export function formatDayParts(iso) {
+  const date = toLocalDay(iso)
+  return {
+    day: date.getDate(),
+    month: date.toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' }),
+  }
+}
+
+const DAY_IN_MS = 24 * 60 * 60 * 1000
+
+/** Nombre de jours d'ici à une date : 0 aujourd'hui, négatif si elle est passée. */
+export function daysUntil(iso) {
+  // Arrondi : un changement d'heure donne des journées de 23 ou 25 heures.
+  return Math.round((toLocalDay(iso) - toLocalDay(todayInput())) / DAY_IN_MS)
+}
+
+/** « demain », « dans 12 jours », « dans 5 mois », « en retard de 3 jours ». */
+export function formatDaysUntil(iso) {
+  const days = daysUntil(iso)
+
+  if (days < 0) return `en retard de ${-days} jour${days < -1 ? 's' : ''}`
+  if (days === 0) return 'aujourd’hui'
+  if (days === 1) return 'demain'
+  // Au-delà de deux mois, le compte exact en jours ne parle plus à personne.
+  return days < 60 ? `dans ${days} jours` : `dans ${Math.round(days / 30.44)} mois`
+}
+
+/**
  * Âge en clair : « 2 ans », ou en mois avant le premier anniversaire.
  *
  * @param {string} birthIso
@@ -71,6 +103,13 @@ export function formatAge(birthIso, { at = todayInput(), withMonths = false } = 
  */
 export function todayInput() {
   return new Date().toLocaleDateString('sv-SE')
+}
+
+/** Date du jour décalée de `days` jours, au même format. */
+export function dateInDays(days) {
+  const date = new Date()
+  date.setDate(date.getDate() + days)
+  return date.toLocaleDateString('sv-SE')
 }
 
 /** Date ISO renvoyée par l'API → valeur de champ, '' si absente. */

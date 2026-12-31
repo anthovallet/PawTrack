@@ -9,6 +9,7 @@ import Button from '@/components/ui/Button'
 import Modal from '@/components/ui/Modal'
 import Tabs from '@/components/ui/Tabs'
 import AnimalForm from '@/features/animals/AnimalForm'
+import AnimalSummary from '@/features/animals/AnimalSummary'
 import EventForm from '@/features/medical/EventForm'
 import PlanForm from '@/features/medical/PlanForm'
 import VisitForm from '@/features/medical/VisitForm'
@@ -17,14 +18,12 @@ import WeightForm from '@/features/weight/WeightForm'
 import ProtectionStatusList from '@/features/health/ProtectionStatusList'
 import Icon from '@/components/ui/Icon'
 import styles from './AnimalDetail.module.css'
-import { formatAge, formatDateLong } from '@/utils/dates'
 
-const GENDERS = { M: 'Mâle', F: 'Femelle' }
 const HISTORY_STEP = 10
 
 const RECORD_TABS = [
-  { id: 'todo', label: 'À faire', icon: <Icon name="todo" /> },
-  { id: 'history', label: 'Historique', icon: <Icon name="history" /> },
+  { id: 'todo', label: 'À faire' },
+  { id: 'history', label: 'Historique' },
 ]
 
 /**
@@ -125,60 +124,24 @@ function AnimalDetail() {
 
   return (
     <section className={styles.detail}>
-      <Link to="/dashboard" className={styles.back}>← Retour au tableau de bord</Link>
+      <Link to="/dashboard" className={styles.back}>Retour au tableau de bord</Link>
 
-      <header className={styles.header}>
-        <div className={styles.identity}>
-          <div className={styles.identityHead}>
-            <span className={styles.avatar}><Icon name="paw" /></span>
-            <h1>{animal.name}</h1>
-            <Button icon={<Icon name="edit" />} variant="secondary" onClick={() => setModal({ kind: 'animal' })}>
-              Modifier
-            </Button>
-          </div>
-
-          {/* Chaque paire enveloppée dans un <div> : HTML5 l'autorise et ça
-              permet de les placer en grille sans casser l'association dt/dd. */}
-          <dl className={styles.facts}>
-            <div>
-              <dt>Espèce</dt>
-              <dd>{animal.animalType?.name ?? '—'}</dd>
-            </div>
-            <div>
-              <dt>Race</dt>
-              <dd>{animal.breed?.name ?? '—'}</dd>
-            </div>
-            <div>
-              <dt>Sexe</dt>
-              <dd>{GENDERS[animal.gender] ?? animal.gender ?? '—'}</dd>
-            </div>
-            <div>
-              <dt>Naissance</dt>
-              <dd>
-                {formatDateLong(animal.birthdate)}
-                <span className={styles.age}>{formatAge(animal.birthdate)}</span>
-              </dd>
-            </div>
-          </dl>
-        </div>
-
-        <div className={styles.protections}>
-          <h2 className={styles.protectionsTitle}>Protections</h2>
-          <AsyncSection
-            loading={statusesLoading}
-            error={statusesError}
-            isEmpty={statuses?.length === 0}
-            emptyLabel="Aucune protection référencée pour cette espèce."
-            errorLabel="Impossible de charger l'état des protections."
-          >
-            <ProtectionStatusList statuses={statuses} />
-          </AsyncSection>
-        </div>
-      </header>
+      <AnimalSummary animal={animal} onEdit={() => setModal({ kind: 'animal' })}>
+        <h2>Protections</h2>
+        <AsyncSection
+          loading={statusesLoading}
+          error={statusesError}
+          isEmpty={statuses?.length === 0}
+          emptyLabel="Aucune protection référencée pour cette espèce."
+          errorLabel="Impossible de charger l'état des protections."
+        >
+          <ProtectionStatusList statuses={statuses} />
+        </AsyncSection>
+      </AnimalSummary>
 
       <div className={styles.grid}>
         <div>
-          <Card title="Carnet" icon={<Icon name="record" />}>
+          <Card title="Carnet">
             <Tabs
               label="Carnet médical"
               tabs={RECORD_TABS}
@@ -230,7 +193,7 @@ function AnimalDetail() {
             </Tabs>
           </Card>
 
-          <Card title="Poids" icon={<Icon name="weight" />}>
+          <Card title="Poids">
             <AsyncSection
               loading={weightsLoading}
               error={weightsError}
@@ -248,7 +211,7 @@ function AnimalDetail() {
         </div>
 
         <div>
-          <Card title="Automatisations" icon={<Icon name="automation" />}>
+          <Card title="Automatisations">
             <AsyncSection
               loading={plansLoading}
               error={plansError}
