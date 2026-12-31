@@ -60,6 +60,11 @@
     height: 54px;
     font-size: 27px;
   }
+
+  /* Très petit écran : la place revient au nom, sinon coupé au milieu d'un mot. */
+  @media (max-width: 400px) {
+    display: none;
+  }
 }
 
 /* `flex: 1` pousse « Modifier » à droite ; un nom très long passe à la ligne. */

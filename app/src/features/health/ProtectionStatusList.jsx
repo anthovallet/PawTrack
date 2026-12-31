@@ -4,7 +4,7 @@ import { formatDate } from '@/utils/dates'
 
 /** Clés alignées sur les constantes STATUS_* de ProtectionStatus côté API. */
 const STATUS = {
-  expired: { label: 'Expiré', className: 'expired', prefix: 'depuis le' },
+  expired: { label: 'Expiré', className: 'expired', prefix: 'valable jusqu’au' },
   expiring_soon: { label: 'À renouveler', className: 'soon', prefix: 'avant le' },
   up_to_date: { label: 'À jour', className: 'ok', prefix: 'jusqu’au' },
   never: { label: 'Jamais fait', className: 'never' },
