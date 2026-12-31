@@ -3,6 +3,7 @@ import dogPhoto from '@/assets/images/dog.jpg'
 import Button from '@/components/ui/Button'
 import ButtonLink from '@/components/ui/ButtonLink'
 import Icon from '@/components/ui/Icon'
+import Reveal from '@/components/ui/Reveal'
 import AnimalSummary from '@/features/animals/AnimalSummary'
 import ProtectionStatusList from '@/features/health/ProtectionStatusList'
 import RecurrenceDemo from '@/features/home/RecurrenceDemo'
@@ -101,11 +102,31 @@ function Home() {
         </div>
       </section>
 
-      <section className={`${styles.band} ${styles.white} ${styles.ruled}`}>
+      <section ref={exampleRef} className={styles.band}>
         <div className={styles.inner}>
-          <h2 className={styles.sectionTitle}>
-            Vous notez un soin, PawTrack s’occupe de la suite
-          </h2>
+          <Reveal>
+            <h2 className={styles.sectionTitle}>Toute sa santé sur une seule page</h2>
+            <p className={styles.sectionText}>
+              La fiche de Vangogh, par exemple : on voit tout de suite ce qui est à jour et ce
+              qu’il faut prévoir.
+            </p>
+          </Reveal>
+          <Reveal className={styles.example}>
+            <AnimalSummary animal={EXAMPLE_ANIMAL} heading="h3">
+              <h3>Protections</h3>
+              <ProtectionStatusList statuses={EXAMPLE_STATUSES} />
+            </AnimalSummary>
+          </Reveal>
+        </div>
+      </section>
+
+      <section className={`${styles.band} ${styles.white}`}>
+        <div className={styles.inner}>
+          <Reveal>
+            <h2 className={styles.sectionTitle}>
+              Vous notez un soin, PawTrack s’occupe de la suite
+            </h2>
+          </Reveal>
           <Step
             title="Cochez ce qui a été fait"
             text="Au retour du vétérinaire ou après un vermifuge à la maison. La date et vos notes sont rangées dans son carnet."
@@ -127,29 +148,15 @@ function Home() {
         </div>
       </section>
 
-      <section ref={exampleRef} className={styles.band}>
-        <div className={styles.inner}>
-          <h2 className={styles.sectionTitle}>Toute sa santé sur une seule page</h2>
-          <p className={styles.sectionText}>
-            La fiche de Vangogh, par exemple : on voit tout de suite ce qui est à jour et ce qu’il
-            faut prévoir.
-          </p>
-          <AnimalSummary animal={EXAMPLE_ANIMAL} heading="h3">
-            <h3>Protections</h3>
-            <ProtectionStatusList statuses={EXAMPLE_STATUSES} />
-          </AnimalSummary>
-        </div>
-      </section>
-
       <section className={`${styles.band} ${styles.brand}`}>
-        <div className={`${styles.inner} ${styles.cta}`}>
+        <Reveal className={`${styles.inner} ${styles.cta}`}>
           <h2 className={styles.sectionTitle}>
             Son carnet de santé, toujours à portée de main
           </h2>
           <ButtonLink to="/register" variant="inverse">
             Créer un compte
           </ButtonLink>
-        </div>
+        </Reveal>
       </section>
     </div>
   )

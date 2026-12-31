@@ -11,9 +11,6 @@
 .white {
   background: var(--surface);
 }
-.ruled {
-  border-top: 1px solid var(--border);
-}
 
 .inner {
   width: min(1240px, 100% - 40px);
@@ -163,4 +160,36 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
+}
+
+/* --- Animations --------------------------------------------------------- */
+/* L'accroche s'anime à l'arrivée sur la page, l'exemple quand Reveal le montre :
+   dans les deux cas, la carte d'abord, puis ses lignes une par une. */
+@media (prefers-reduced-motion: no-preference) {
+  .upcoming {
+    animation: rise 0.6s 0.25s ease-out backwards;
+  }
+  .upcoming li,
+  .example[data-in-view='true'] li {
+    animation: rise 0.45s calc(0.5s + var(--rank, 0) * 0.12s) ease-out backwards;
+  }
+  .home li:nth-child(2) {
+    --rank: 1;
+  }
+  .home li:nth-child(3) {
+    --rank: 2;
+  }
+  .home li:nth-child(4) {
+    --rank: 3;
+  }
+  .home li:nth-child(5) {
+    --rank: 4;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
 }

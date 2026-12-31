@@ -1,0 +1,13 @@
+/* Caché seulement si les animations sont acceptées : sinon le contenu est là
+   d'emblée. */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal {
+    transition:
+      opacity 0.6s ease-out,
+      transform 0.6s ease-out;
+  }
+  .reveal[data-in-view='false'] {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}

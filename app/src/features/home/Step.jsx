@@ -1,25 +1,23 @@
-import { useInView } from '@/hooks/useInView'
+import Reveal from '@/components/ui/Reveal'
 import styles from './Step.module.css'
 
 /**
  * Une étape de l'accueil : l'explication à gauche, sa démonstration à droite.
- * La démonstration s'anime quand elle arrive à l'écran.
+ * Chacune apparaît quand elle arrive à l'écran, sur mobile l'une après l'autre.
  *
  * @param {{ title: string, text: string, children: React.ReactNode }} props
  */
 function Step({ title, text, children }) {
-  const [ref, inView] = useInView()
-
   return (
     <article className={styles.step}>
-      <div>
+      <Reveal>
         <h3 className={styles.title}>{title}</h3>
         <p className={styles.text}>{text}</p>
-      </div>
+      </Reveal>
       {/* Illustration : le titre et le texte disent déjà la même chose. */}
-      <div ref={ref} className={styles.demo} data-in-view={inView} aria-hidden="true">
+      <Reveal threshold={0.4} className={styles.demo} aria-hidden="true">
         {children}
-      </div>
+      </Reveal>
     </article>
   )
 }
