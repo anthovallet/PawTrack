@@ -3,14 +3,14 @@ import styles from './MedicalPlanList.module.css'
 
 // Accord en genre et en nombre des unités de fréquence.
 const UNITS = {
-  day: { one: 'jour', many: 'jours', article: 'Tous les' },
-  week: { one: 'semaine', many: 'semaines', article: 'Toutes les' },
-  month: { one: 'mois', many: 'mois', article: 'Tous les' },
-  year: { one: 'an', many: 'ans', article: 'Tous les' },
+  day: { one: 'jour', many: 'jours', article: 'tous les' },
+  week: { one: 'semaine', many: 'semaines', article: 'toutes les' },
+  month: { one: 'mois', many: 'mois', article: 'tous les' },
+  year: { one: 'an', many: 'ans', article: 'tous les' },
 }
 
 /**
- * Met en forme la fréquence d'un plan : (3, 'month') → "Tous les 3 mois".
+ * Met en forme la fréquence d'un plan : (3, 'month') → "tous les 3 mois".
  */
 function formatFrequency(value, unit) {
   const u = UNITS[unit]
@@ -39,7 +39,7 @@ function MedicalPlanList({ plans, onSelect }) {
             <div className={styles.body}>
               <span className={styles.name}>{plan.name}</span>
               <span className={styles.meta}>
-                {plan.medicalType.name} · {formatFrequency(plan.frequencyValue, plan.frequency)}
+                {plan.medicalType.name}, {formatFrequency(plan.frequencyValue, plan.frequency)}
               </span>
             </div>
           </>

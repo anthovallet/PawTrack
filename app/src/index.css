@@ -1,48 +1,62 @@
+/* Source Sans 3 (licence OFL, voir assets/fonts/OFL.txt), hébergée ici plutôt que
+   chez Google : aucune requête tierce. Fichier variable, un seul pour toutes les
+   graisses de 400 à 700. */
+@font-face {
+  font-family: 'Source Sans 3';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./assets/fonts/source-sans-3-latin.woff2') format('woff2');
+}
+
 :root {
-  /* === Design tokens PawTrack — DA "Doux & rassurant" ===================
+  /* === Design tokens PawTrack ===========================================
      Source de vérité partagée. Les composants (CSS Modules) consomment ces
      variables, ils ne les redéfinissent pas. */
 
   /* Texte */
-  --text: #6b6470;        /* gris chaud pour le corps */
-  --text-h: #2e2a33;      /* presque noir chaud pour les titres */
-  --text-muted: #9a93a0;  /* légendes, texte secondaire */
+  --text: #37464b;
+  --text-h: #1b2529;      /* titres et noms */
+  --text-muted: #566469;  /* légendes, texte secondaire */
 
-  /* Surfaces */
-  --bg: #fbf8f3;          /* fond de page crème */
-  --surface: #ffffff;     /* cartes, panneaux */
-  --border: #ece6dd;      /* traits fins, chaleureux */
+  /* Surfaces : les cartes se détachent par leur fond, sans bordure ni ombre */
+  --bg: #f1f4f4;
+  --surface: #ffffff;
+  --border: #d9dfe0;
 
-  /* Accent principal : corail */
-  --accent: #f2795e;
-  --accent-hover: #e5643f;
-  --accent-soft: rgba(242, 121, 94, 0.12);   /* fonds d'accent doux */
+  /* Bleu pétrole : liens, boutons, icônes */
+  --accent: #0e5266;
+  --accent-hover: #0a3f4f;
+  --accent-soft: rgba(14, 82, 102, 0.08);
+  --on-accent: #ffffff;   /* texte posé sur --accent */
 
-  /* Accent secondaire : vert sauge (états "ok", validé) */
-  --sage: #7fa88b;
-  --sage-soft: rgba(127, 168, 139, 0.14);
+  /* Grands aplats de marque : ils restent foncés dans les deux thèmes, alors
+     que --accent s'éclaircit en sombre pour rester lisible. */
+  --brand: #0e5266;
+  --brand-muted: #c4dbe2; /* texte secondaire posé sur --brand */
 
-  /* États sémantiques (repris par les flash) */
-  --danger: #c5443b;
-  --danger-soft: #fbe9e7;
-  --success: #3f8f5b;
-  --success-soft: #e7f4ec;
+  /* Corail, par petites touches : onglet actif, liaison entre deux dates */
+  --highlight: #e2694b;
 
-  /* Rayons & ombres — arrondis généreux, ombres douces */
-  --radius: 18px;
-  --radius-sm: 12px;
+  /* États sémantiques */
+  --danger: #b3262b;
+  --danger-soft: #fbe9e8;
+  --warning: #955000;
+  --warning-soft: #fbf0df;
+  --success: #1f7147;
+  --success-soft: #e5f2eb;
+
+  /* Rayons, et ombre réservée à ce qui flotte (menu, modale, infobulle) */
+  --radius: 16px;
+  --radius-sm: 8px;
   --radius-pill: 999px;
-  --shadow: 0 4px 18px rgba(58, 43, 30, 0.06), 0 1px 3px rgba(58, 43, 30, 0.05);
-  --shadow-hover: 0 8px 28px rgba(58, 43, 30, 0.10);
-
-  /* Espacement de base (échelle simple) */
-  --space: 16px;
+  --shadow-float: 0 10px 30px -8px rgba(10, 30, 36, 0.3);
 
   /* Typographie */
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --sans: 'Source Sans 3', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --heading: var(--sans);
 
-  font: 17px/150% var(--sans);
+  font: 18px/1.5 var(--sans);
   color-scheme: light;
   color: var(--text);
   background: var(--bg);
@@ -51,8 +65,12 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  @media (max-width: 1024px) {
-    font-size: 16px;
+  @media (max-width: 768px) {
+    font-size: 17px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    scroll-behavior: smooth;
   }
 }
 
@@ -60,50 +78,39 @@
    script de index.html (choix mémorisé, sinon réglage du système), puis changé
    par useTheme. */
 :root[data-theme='dark'] {
-    color-scheme: dark;
+  color-scheme: dark;
 
-    --text: #b3adb8;
-    --text-h: #f3eff4;
-    --text-muted: #7f7986;
+  --text: #d0d8d9;
+  --text-h: #f0f3f3;
+  --text-muted: #a9b5b8;
 
-    --bg: #1a191e;
-    --surface: #232128;
-    --border: #34313b;
+  --bg: #14191b;
+  --surface: #1d2326;
+  --border: #364044;
 
-    --accent: #ff8a72;
-    --accent-hover: #ff9d88;
-    --accent-soft: rgba(255, 138, 114, 0.16);
+  --accent: #86cadb;
+  --accent-hover: #a5dae7;
+  --accent-soft: rgba(134, 202, 219, 0.12);
+  --on-accent: #0d1c21;
 
-    --sage: #8fb89a;
-    --sage-soft: rgba(143, 184, 154, 0.18);
+  --brand: #0e4252;
 
-    --danger: #f0857c;
-    --danger-soft: rgba(197, 68, 59, 0.18);
-    --success: #7fc194;
-    --success-soft: rgba(63, 143, 91, 0.18);
+  --danger: #ff9a94;
+  --danger-soft: #3a2426;
+  --warning: #f3b562;
+  --warning-soft: #3a3022;
+  --success: #7fd0a2;
+  --success-soft: #20352b;
 
-    --shadow: 0 4px 18px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.25);
-    --shadow-hover: 0 8px 28px rgba(0, 0, 0, 0.45);
+  --shadow-float: 0 10px 30px -8px rgba(0, 0, 0, 0.6);
 }
 
 body {
   margin: 0;
 }
 
-/* Coque de l'app : une colonne centrée, lisible, alignée à gauche
-   (le template Vite la centrait sur 1126px, peu adapté à un dashboard). */
 #root {
-  max-width: 70%;
-  margin: 0 auto;
-  padding: 0 20px;
   min-height: 100svh;
-  box-sizing: border-box;
-
-  /* Mobile : on passe pleine largeur (60% serait bien trop étroit). */
-  @media (max-width: 768px) {
-    max-width: 100%;
-    padding: 0 16px;
-  }
 }
 
 h1,
@@ -111,22 +118,23 @@ h2,
 h3 {
   font-family: var(--heading);
   color: var(--text-h);
-  font-weight: 600;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.012em;
 }
 
 h1 {
-  font-size: 34px;
-  letter-spacing: -0.5px;
+  font-size: 2.1rem;
   margin: 28px 0 16px;
-  @media (max-width: 1024px) {
-    font-size: 28px;
+
+  @media (max-width: 768px) {
+    font-size: 1.8rem;
     margin: 20px 0 12px;
   }
 }
 
 h2 {
-  font-size: 22px;
-  letter-spacing: -0.2px;
+  font-size: 1.3rem;
   margin: 24px 0 12px;
 }
 

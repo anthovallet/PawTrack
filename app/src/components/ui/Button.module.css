@@ -2,12 +2,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 10px 16px;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 8px 18px;
   font: inherit;
   font-weight: 600;
-  font-size: 0.9rem;
-  color: #fff;
+  font-size: 0.95rem;
+  text-align: center;
+  text-decoration: none;
+  color: var(--on-accent);
   background: var(--accent);
   border: 1px solid var(--accent);
   border-radius: var(--radius-sm);
@@ -29,14 +33,40 @@
   line-height: 1;
 }
 
-/* Variante contour : même bouton, fond transparent. */
+/* Variante discrète : fond de carte et contour gris. */
 .secondary {
   color: var(--accent);
-  background: transparent;
+  background: var(--surface);
+  border-color: var(--border);
 }
 .secondary:hover {
-  background: var(--accent-soft);
+  background: var(--surface);
   border-color: var(--accent);
+}
+
+/* Variantes posées sur un aplat --brand, foncé dans les deux thèmes : leurs
+   couleurs sont donc fixes. */
+.inverse {
+  color: #0e5266;
+  background: #fff;
+  border-color: #fff;
+}
+.inverse:hover {
+  background: var(--brand-muted);
+  border-color: var(--brand-muted);
+}
+.inverseOutline {
+  color: #fff;
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.45);
+}
+.inverseOutline:hover {
+  background: transparent;
+  border-color: #fff;
+}
+.inverse:focus-visible,
+.inverseOutline:focus-visible {
+  outline-color: #fff;
 }
 
 /* Variante destructive : réservée aux actions irréversibles, pour que le rouge

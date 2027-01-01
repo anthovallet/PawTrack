@@ -1,6 +1,9 @@
 /* Un formulaire n'a pas besoin de toute la largeur : au-delà, les champs
    deviennent des rubans illisibles et l'œil perd le fil entre label et champ. */
 .page {
+  /* Dans la grille de Layout, les marges auto annulent l'étirement : sans largeur
+     explicite, la page se réduirait à son contenu. */
+  width: 100%;
   max-width: 560px;
   margin: 0 auto;
   padding-bottom: 40px;
@@ -9,12 +12,10 @@
 .back {
   display: inline-block;
   margin: 16px 0;
-  color: var(--text-muted);
-  text-decoration: none;
-  font-size: 0.9rem;
-}
-.back:hover {
+  padding: 6px 0;
+  font-weight: 600;
   color: var(--accent);
+  text-underline-offset: 4px;
 }
 
 .header {
@@ -28,11 +29,11 @@
   width: 56px;
   height: 56px;
   border-radius: var(--radius-pill);
-  background: var(--accent-soft);
+  background: var(--brand);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 28px;
   flex-shrink: 0;
-  color: var(--accent);
+  color: #fff;
 }

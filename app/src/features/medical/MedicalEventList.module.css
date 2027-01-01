@@ -1,192 +1,167 @@
+/* `container` : les lignes s'adaptent à la largeur de la liste et non à celle de
+   la fenêtre. Elle est large sur la fiche, étroite sur le tableau de bord. */
 .list {
+  container-type: inline-size;
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
 }
 
 .item {
   display: flex;
-  flex-direction: column;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
-  border-radius: var(--radius-sm);
-
-  /* Le padding vit sur .body et non ici : quand la ligne est cliquable, la
-     zone sensible doit couvrir toute la carte, marges comprises. */
-  overflow: hidden;
+  align-items: center;
+  gap: 16px;
+}
+.item + .item {
+  border-top: 1px solid var(--border);
 }
 
-/* Les deux actions côte à côte : ouvrir l'édition, ou valider. */
-.row {
-  display: flex;
-  align-items: stretch;
-}
-
-/* Deux colonnes : le contenu à gauche, les dates à droite. `baseline` cale la
-   première ligne de chacune sur la même ligne d'écriture, malgré des tailles
-   de police différentes. */
 .body {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 8px 12px;
+  display: grid;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
 }
 
 /* Réinitialise l'apparence native du <button> pour qu'il se fonde dans la
    ligne : seul le comportement du bouton est conservé. */
 .trigger {
-  width: 100%;
-  border: none;
-  background: none;
+  padding-inline: 0;
   font: inherit;
+  line-height: 1.3;
   color: inherit;
   text-align: left;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
-
-/* Translucide : se superpose proprement au fond rouge d'une ligne en retard
-   comme au fond neutre des autres. */
-.trigger:hover {
-  background: var(--accent-soft);
+.trigger:hover .name {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-
 .trigger:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
-/* Raccourci de validation : discret au repos, vert au survol. */
-.validate {
-  flex-shrink: 0;
-  border: none;
-  border-left: 1px solid var(--border);
-  background: none;
-  padding: 0 14px;
-  color: var(--text-muted);
-  font-size: 0.95rem;
-  cursor: pointer;
-}
-
-.validate:hover {
-  background: var(--success-soft);
-  color: var(--success);
-}
-
-.validate:focus-visible {
-  outline: 2px solid var(--success);
-  outline-offset: -2px;
-}
-
-/* Événement oublié : on passe l'accent en rouge pour qu'il saute aux yeux. */
-.overdue {
-  border-left-color: var(--danger);
-  background: var(--danger-soft);
-}
-
-/* Événement déjà fait : accent vert, l'affaire est classée.
-   Volontairement PAS de `background: var(--success-soft)` ici, contrairement
-   à .overdue : tout l'historique est "fait", un fond vert sur chaque ligne
-   ferait un mur de couleur qui ne signale plus rien. Le rouge doit rester
-   la seule couleur qui attrape l'oeil. */
-.done {
-  border-left-color: var(--success);
-}
-
-/* Colonne de gauche : nom au-dessus, type et méta en dessous.
-   `min-width: 0` l'autorise à rétrécir sous la largeur de son texte — sans lui,
-   un nom très long pousserait les dates hors de la carte au lieu de se
-   tronquer. Même réflexe que le min-width:0 de Card. */
-.main {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  flex: 1;
-  min-width: 0;
-}
-
-/* Seconde ligne de la colonne de gauche. `baseline` (et non `center`) aligne
-   les textes sur leur ligne d'écriture : indispensable quand on mélange deux
-   tailles de police. */
-.sub {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.type {
-  font-size: 0.68rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  color: var(--accent);
-  flex-shrink: 0;
-}
-
-.overdue .type {
-  color: var(--danger);
-}
-
-.done .type {
-  color: var(--success);
-}
-
-/* Un nom trop long se tronque au lieu de déborder. C'est le `min-width: 0`
-   de .main qui rend cette troncature possible. */
 .name {
+  min-width: 0;
   font-weight: 600;
   color: var(--text-h);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
-/* Colonne de droite : date prévue au-dessus, « fait le » en dessous, toutes
-   deux calées sur la marge droite. */
-.dates {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 1px;
-  flex-shrink: 0;
-}
-
-.date {
-  font-size: 0.78rem;
+.type,
+.when,
+.planned,
+.doneDate {
+  min-width: 0;
+  font-size: 0.9rem;
   color: var(--text-muted);
-  /* Chiffres à largeur fixe : les dates s'alignent verticalement d'une
-     ligne à l'autre, comme dans un vrai registre. */
-  font-variant-numeric: tabular-nums;
 }
 
-/* Vert comme le reste de l'historique, mais discret : c'est une précision
-   sur la date au-dessus, pas une information de même rang. */
-.doneAt {
-  font-size: 0.68rem;
+/* --- À faire : la date sur deux lignes, le nom puis le type à côté -------- */
+.todo {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'day name when'
+    'day type when';
+  column-gap: 18px;
+  padding-block: 9px;
+}
+.todo > :first-child {
+  grid-area: day;
+}
+.todo .name {
+  grid-area: name;
+  align-self: end;
+}
+.todo .type {
+  grid-area: type;
+  align-self: start;
+}
+
+.when {
+  grid-area: when;
+}
+.soon,
+.overdue {
   font-weight: 600;
+}
+.soon {
+  color: var(--warning);
+}
+.overdue {
+  color: var(--danger);
+}
+
+.validate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1rem;
+  color: var(--accent);
+  background: none;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+.validate:hover {
   color: var(--success);
+  border-color: var(--success);
+}
+.validate:focus-visible {
+  outline: 2px solid var(--success);
+  outline-offset: 2px;
+}
+
+/* --- Fait : un registre, une ligne par soin et des colonnes alignées ------ */
+.done {
+  grid-template-columns: 6.6em minmax(0, 1.4fr) minmax(0, 1fr) 10.5em;
+  column-gap: 14px;
+  min-height: 40px;
+  padding-block: 6px;
+}
+
+/* Chiffres à largeur fixe : les dates s'alignent d'une ligne à l'autre. */
+.doneDate,
+.planned {
   font-variant-numeric: tabular-nums;
 }
 
-.meta {
-  font-size: 0.78rem;
-  color: var(--text-muted);
+/* --- Liste étroite -------------------------------------------------------- */
+@container (max-width: 620px) {
+  .done {
+    grid-template-columns: 6.6em minmax(0, 1fr);
+    align-items: baseline;
+    row-gap: 0;
+    padding-block: 8px;
+  }
+  .done .type,
+  .planned {
+    grid-column: 2;
+  }
 }
 
-/* Poussé à droite de sa ligne : `margin-left:auto` absorbe tout l'espace
-   libre à gauche du badge. */
-.badge {
-  margin-left: auto;
-  flex-shrink: 0;
-  font-size: 0.64rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  color: var(--danger);
-  border: 1px solid var(--danger);
-  border-radius: var(--radius-pill);
-  padding: 1px 8px;
+/* Le délai passe sous le type, le bouton ✓ garde sa place à droite. */
+@container (max-width: 480px) {
+  .item {
+    gap: 10px;
+  }
+  .todo {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'day name'
+      'day type'
+      'day when';
+    column-gap: 14px;
+  }
 }

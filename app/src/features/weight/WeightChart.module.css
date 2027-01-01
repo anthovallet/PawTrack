@@ -32,11 +32,10 @@
   vector-effect: non-scaling-stroke;
 }
 
-/* --accent-hover, plus soutenu que --accent, trop pâle pour un trait fin. */
 .line {
   fill: none;
-  stroke: var(--accent-hover);
-  stroke-width: 2;
+  stroke: var(--accent);
+  stroke-width: 2.5;
   stroke-linejoin: round;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
@@ -71,7 +70,7 @@
   width: 10px;
   height: 10px;
   margin: auto;
-  background: var(--accent-hover);
+  background: var(--accent);
   border-radius: var(--radius-pill);
   /* Liseré qui détache le point du trait et de ses voisins. */
   box-shadow: 0 0 0 2px var(--surface);
@@ -93,7 +92,7 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-float);
   /* Sans ça, elle capterait le survol du point voisin. */
   pointer-events: none;
 }
