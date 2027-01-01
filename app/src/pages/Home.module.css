@@ -146,6 +146,24 @@
   color: var(--text-muted);
 }
 
+/* --- Poids -------------------------------------------------------------- */
+.weight {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  align-items: center;
+  gap: 0 72px;
+
+  @media (max-width: 860px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.chart {
+  padding: clamp(16px, 3vw, 32px);
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+
 /* --- Appel final -------------------------------------------------------- */
 .brand {
   background: var(--brand);
@@ -173,16 +191,32 @@
   .example[data-in-view='true'] li {
     animation: rise 0.45s calc(0.5s + var(--rank, 0) * 0.12s) ease-out backwards;
   }
-  .home li:nth-child(2) {
+  /* La courbe se trace de gauche à droite, ses points suivent. Les marges
+     négatives évitent de rogner l'épaisseur du trait. */
+  .chart[data-in-view='true'] svg {
+    animation: draw 1.3s 0.4s ease-in-out backwards;
+  }
+  .chart[data-in-view='true'] button {
+    animation: show 0.3s calc(0.5s + var(--rank, 0) * 0.22s) backwards;
+  }
+
+  .chart button:nth-of-type(6) {
+    --rank: 5;
+  }
+  .home li:nth-child(2),
+  .chart button:nth-of-type(2) {
     --rank: 1;
   }
-  .home li:nth-child(3) {
+  .home li:nth-child(3),
+  .chart button:nth-of-type(3) {
     --rank: 2;
   }
-  .home li:nth-child(4) {
+  .home li:nth-child(4),
+  .chart button:nth-of-type(4) {
     --rank: 3;
   }
-  .home li:nth-child(5) {
+  .home li:nth-child(5),
+  .chart button:nth-of-type(5) {
     --rank: 4;
   }
 }
@@ -191,5 +225,18 @@
   from {
     opacity: 0;
     transform: translateY(16px);
+  }
+}
+@keyframes draw {
+  from {
+    clip-path: inset(-4px 100% -4px -4px);
+  }
+  to {
+    clip-path: inset(-4px);
+  }
+}
+@keyframes show {
+  from {
+    opacity: 0;
   }
 }

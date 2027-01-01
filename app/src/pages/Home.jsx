@@ -6,10 +6,8 @@ import Icon from '@/components/ui/Icon'
 import Reveal from '@/components/ui/Reveal'
 import AnimalSummary from '@/features/animals/AnimalSummary'
 import ProtectionStatusList from '@/features/health/ProtectionStatusList'
-import RecurrenceDemo from '@/features/home/RecurrenceDemo'
-import ReminderDemo from '@/features/home/ReminderDemo'
-import Step from '@/features/home/Step'
-import VisitDemo from '@/features/home/VisitDemo'
+import Tutorial from '@/features/home/Tutorial'
+import WeightChart from '@/features/weight/WeightChart'
 import { dateInDays } from '@/utils/dates'
 import styles from './Home.module.css'
 
@@ -47,6 +45,15 @@ const EXAMPLE_STATUSES = [
   expiresAt: dateInDays(days),
   protection: { name },
 }))
+
+const EXAMPLE_WEIGHTS = [
+  { days: -300, weight: 8200 },
+  { days: -240, weight: 8400 },
+  { days: -170, weight: 8900 },
+  { days: -110, weight: 9300 },
+  { days: -50, weight: 8900 },
+  { days: -3, weight: 8600 },
+].map(({ days, weight }, id) => ({ id, weight, recordedAt: dateInDays(days) }))
 
 /** Page d'accueil des visiteurs. */
 function Home() {
@@ -122,29 +129,27 @@ function Home() {
 
       <section className={`${styles.band} ${styles.white}`}>
         <div className={styles.inner}>
-          <Reveal>
+          <Tutorial>
             <h2 className={styles.sectionTitle}>
               Vous notez un soin, PawTrack s’occupe de la suite
             </h2>
+          </Tutorial>
+        </div>
+      </section>
+
+      <section className={styles.band}>
+        <div className={`${styles.inner} ${styles.weight}`}>
+          <Reveal>
+            <h2 className={styles.sectionTitle}>Suivez aussi son poids</h2>
+            <p className={styles.sectionText}>
+              Notez chaque pesée : la courbe montre tout de suite s’il grossit ou s’il maigrit.
+            </p>
           </Reveal>
-          <Step
-            title="Cochez ce qui a été fait"
-            text="Au retour du vétérinaire ou après un vermifuge à la maison. La date et vos notes sont rangées dans son carnet."
-          >
-            <VisitDemo />
-          </Step>
-          <Step
-            title="La prochaine date se calcule toute seule"
-            text="Vous indiquez une fois « tous les 3 mois ». PawTrack compte à partir du jour où le soin a vraiment été fait."
-          >
-            <RecurrenceDemo />
-          </Step>
-          <Step
-            title="Vous recevez un e-mail à temps"
-            text="Une semaine avant pour prendre rendez-vous, puis la veille pour ne pas oublier."
-          >
-            <ReminderDemo />
-          </Step>
+          {/* `inert` : la vraie courbe, mais en illustration. Ses points ouvrent
+              une pesée à modifier, ce qui n'a pas de sens ici. */}
+          <Reveal threshold={0.4} className={styles.chart} inert aria-hidden="true">
+            <WeightChart records={EXAMPLE_WEIGHTS} birthdate={EXAMPLE_ANIMAL.birthdate} />
+          </Reveal>
         </div>
       </section>
 

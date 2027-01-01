@@ -1,7 +1,7 @@
 import Icon from '@/components/ui/Icon'
 import styles from './demos.module.css'
 
-/** Démonstration : cocher un soin au retour d'une visite. */
+/** Démonstration : cocher un soin qui vient d'être fait. */
 function VisitDemo() {
   return (
     <div className={styles.panel}>
@@ -14,7 +14,7 @@ function VisitDemo() {
           <span className={styles.tick}><Icon name="check" /></span>
         </span>
         <p>
-          <strong>Vaccin rage</strong>
+          <strong>Vermifuge</strong>
           <small>prévu le 12 janvier</small>
         </p>
       </div>

@@ -10,7 +10,7 @@ function ReminderDemo() {
           <small>5 janvier, 8 h</small>
         </p>
         <p>
-          <strong>Vaccin rage</strong> pour Vangogh, le 12 janvier (dans 7 jours)
+          <strong>Vermifuge</strong> pour Vangogh, le 12 janvier (dans 7 jours)
         </p>
       </div>
       <div className={`${styles.panel} ${styles.appear} ${styles.third}`}>
@@ -19,7 +19,7 @@ function ReminderDemo() {
           <small>11 janvier, 8 h</small>
         </p>
         <p>
-          <strong>Vaccin rage</strong> pour Vangogh, le 12 janvier (demain)
+          <strong>Vermifuge</strong> pour Vangogh, le 12 janvier (demain)
         </p>
       </div>
     </>

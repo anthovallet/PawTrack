@@ -9,7 +9,7 @@ function RecurrenceDemo() {
           <strong>Vermifuge</strong>
           <small>Fait le</small>
         </p>
-        <span className={styles.bigDate}>24 décembre</span>
+        <span className={styles.bigDate}>12 janvier</span>
       </div>
       <div className={styles.link}>
         <span className={`${styles.appear} ${styles.second}`}>Tous les 3 mois</span>
@@ -19,7 +19,7 @@ function RecurrenceDemo() {
           <strong>Vermifuge</strong>
           <small>À faire le</small>
         </p>
-        <span className={styles.bigDate}>24 mars</span>
+        <span className={styles.bigDate}>12 avril</span>
       </div>
     </div>
   )

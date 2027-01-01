@@ -1,0 +1,190 @@
+/* --- Par défaut : les étapes les unes sous les autres -------------------- */
+.progress {
+  display: none;
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  align-items: center;
+  gap: 24px 72px;
+  padding: clamp(28px, 4vw, 48px) 0;
+  counter-increment: step;
+
+  @media (max-width: 860px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.step + .step {
+  border-top: 1px solid var(--border);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  font-size: clamp(1.25rem, 2.2vw, 1.5rem);
+  line-height: 1.2;
+}
+.title::before {
+  content: counter(step);
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  font-size: 1rem;
+  line-height: 30px;
+  text-align: center;
+  border: 2px solid currentColor;
+  border-radius: var(--radius-pill);
+}
+
+/* Aligné sur le titre, après le numéro. */
+.text {
+  padding: 8px 0 0 48px;
+  color: var(--text-muted);
+}
+
+.demo {
+  display: grid;
+  align-content: center;
+  gap: 14px;
+  padding: clamp(16px, 3vw, 32px);
+  background: var(--bg);
+  border-radius: var(--radius);
+}
+
+/* --- Bloc fixe, piloté par le défilement --------------------------------- */
+/* Seulement si le bloc tient dans l'écran et si les animations sont acceptées.
+   Même condition dans demos.module.css. */
+@media screen and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
+  /* Une demi-hauteur d'écran par étape, plus la hauteur du bloc lui-même. */
+  .track {
+    height: calc(var(--count) * 50vh + 560px);
+  }
+  .pinned {
+    position: sticky;
+    top: max(16px, calc(50vh - 280px));
+  }
+
+  .steps {
+    position: relative;
+    height: 450px;
+    margin-top: 28px;
+  }
+  .step {
+    padding: 0;
+  }
+  .step + .step {
+    border-top: 0;
+  }
+  .step[data-active='true'] .title::before {
+    color: #fff;
+    background: var(--brand);
+    border-color: var(--brand);
+  }
+
+  /* Large : les cinq titres à gauche, la démonstration en cours à droite. */
+  @media (min-width: 861px) {
+    .steps {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 22px;
+    }
+    .step {
+      display: block;
+      width: 38%;
+    }
+    .title {
+      color: var(--text-muted);
+      transition: color 0.3s;
+    }
+    .step[data-active='true'] .title {
+      color: var(--text-h);
+    }
+
+    /* 0fr vers 1fr : seule façon d'animer vers une hauteur automatique. */
+    .fold {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition:
+        grid-template-rows 0.4s ease-out,
+        opacity 0.3s;
+    }
+    .step[data-active='true'] .fold {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    .text {
+      min-height: 0;
+      padding-top: 0;
+      overflow: hidden;
+    }
+
+    .demo {
+      position: absolute;
+      inset: 0 0 0 auto;
+      box-sizing: border-box;
+      width: 57%;
+      opacity: 0;
+      transition: opacity 0.35s;
+    }
+    .step[data-active='true'] .demo {
+      opacity: 1;
+    }
+  }
+
+  /* Étroit : une seule étape à la fois, avec sa progression au-dessus. */
+  @media (max-width: 860px) {
+    .progress {
+      display: flex;
+      gap: 6px;
+      margin-top: 18px;
+    }
+    .progress span {
+      flex: 1;
+      height: 4px;
+      background: var(--border);
+      border-radius: var(--radius-pill);
+      transition: background 0.3s;
+    }
+    .progress span[data-done='true'] {
+      background: var(--accent);
+    }
+
+    .steps {
+      margin-top: 18px;
+    }
+    .step {
+      position: absolute;
+      inset: 0;
+      grid-template-rows: auto minmax(0, 1fr);
+      align-items: stretch;
+      gap: 16px;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    /* L'étape suivante attend que la précédente soit partie : superposés, les
+       deux textes seraient illisibles. */
+    .step[data-active='true'] {
+      opacity: 1;
+      transition: opacity 0.3s 0.2s;
+    }
+    .text {
+      padding-left: 0;
+    }
+    .demo {
+      padding-block: 10px;
+    }
+  }
+}
