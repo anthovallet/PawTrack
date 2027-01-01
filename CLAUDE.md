@@ -161,6 +161,8 @@ Le projet utilise la marketplace de plugins Claude Code
 - `token-saver` : limite les lectures et sorties volumineuses.
 - `lang-php`, `lang-symfony`, `lang-js` : lint et formatage après chaque édition,
   relecteurs spécialisés.
+- `frontend-design` : aide à la conception des interfaces. Il vient du catalogue
+  d'Anthropic, et non d'`ai-dev-flow`.
 
 Les hooks s'exécutent avec Node sur la machine hôte. Les outils PHP et JS passent
 par les conteneurs Docker, configurés dans `api/.claude/ai-dev-flow.json` et
@@ -177,7 +179,8 @@ exécute du code sur la machine, son installation demande donc un accord local.
    marketplace est clonée automatiquement.
 3. Copier le bloc `enabledPlugins` de `.claude/settings.json` dans
    `.claude/settings.local.json`, qui n'est pas versionné.
-4. Recharger la session, puis vérifier dans `/plugins` que les 9 plugins sont actifs.
+4. Recharger la session, puis vérifier dans `/plugins` que les 10 plugins sont actifs. Si
+   `frontend-design` manque, l'installer depuis `/plugins`.
 
 ## Git
 
