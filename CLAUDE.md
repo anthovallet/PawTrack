@@ -106,7 +106,7 @@ User ──< Animal ──< MedicalEvent ──< Reminder
 app/src/
 ├── components/ui/  Kit générique, sans notion métier
 ├── features/       Un dossier par domaine métier
-├── hooks/          Hooks réutilisables (useApi, useMutation)
+├── hooks/          Hooks réutilisables (données, thème, défilement)
 ├── layout/         Layout et routes protégées
 ├── pages/          Une page par route
 ├── context/        Contextes React
@@ -228,11 +228,9 @@ Frontend
 
 - [x] Mettre à jour les dépendances npm et passer à Node 24 : plus aucune alerte
   `npm audit` fin décembre 2026
-- [ ] Alimenter les races par migration : la table `breed` est vide, le champ
-  « Race » ne propose rien
 - [ ] Page « Mon profil » (entrée masquée dans le menu en attendant)
 - [x] Revoir tout le design, pour une identité moins générique
-- [ ] Compléter l'accueil : suivi du poids, notifications, gestion de la récurrence
+- [x] Compléter l'accueil : suivi du poids, notifications, gestion de la récurrence
 - [x] Édition et suppression d'un animal
 - [x] Édition et suppression d'un soin récurrent
 - [x] Courbe de poids (SVG fait main), avec la réorganisation de la fiche animal :
@@ -244,6 +242,45 @@ Dépôt
 
 - [x] Mettre à jour le README : les rappels y sont encore « prévus »
 - [ ] Publier `dev` sur `master`, resté au commit initial
+
+### Avant la première version
+
+À traiter dans cet ordre, une fois la refonte du design (#28) fusionnée.
+
+1. Date de renouvellement
+
+- [ ] `MedicalEvent.renewAt`, facultatif : date du prochain soin, fixée à la
+  validation. Elle prime sur la fréquence du plan, puis sur la durée par défaut de
+  la protection ; absente, le calcul actuel s'applique
+- [ ] Soin ponctuel : « Prochain dans… » prérempli avec la durée par défaut, et case
+  « Créer l'échéance et me le rappeler », visible et cochée par défaut
+- [ ] Soin récurrent : prérempli par la fréquence. Une date modifiée ne décale que la
+  prochaine échéance, la fréquence du plan ne change pas
+- [ ] Saisie de visite : une date de renouvellement par soin coché
+- [ ] Corriger le curseur : modifier un ancien soin fait ramène `lastExecutedAt` en
+  arrière (`MedicalEventProcessor`)
+
+2. Sécurité du compte, avec la page « Mon profil »
+
+- [ ] Limiter les tentatives de connexion et les inscriptions
+- [ ] Vérifier l'adresse e-mail avant d'y envoyer des rappels
+- [ ] « Mot de passe oublié »
+- [ ] Exiger le mot de passe actuel pour changer d'e-mail ou de mot de passe
+- [ ] Suppression de son compte et de ses données par l'utilisateur (RGPD)
+
+3. Logs et supervision, en préprod et en prod
+
+- [ ] Monolog : logs JSON avec identifiant de requête, route, statut et durée ;
+  journaliser la cause des échecs d'envoi de rappels
+- [ ] Sentry : erreurs Symfony et React, appels HTTP et logs, sans e-mail, cookie ni
+  contenu de requête
+- [ ] Healthchecks.io : alerte si une commande planifiée ne tourne pas
+
+4. Hébergement et préprod : voir « Mise en production »
+
+5. Review de sécurité complète sur la préprod, juste avant la prod
+
+- [ ] Code, dépendances, HTTPS, en-têtes HTTP, CORS, cookies et `/api/docs`
 
 ### Montée de version
 
@@ -261,12 +298,12 @@ Dépôt
 ### Mise en production
 
 - [ ] Images Docker de production
-- [ ] Choix de l'hébergement et déploiement continu
+- [ ] Choix de l'hébergement, préprod et déploiement continu
 - [ ] HTTPS, secrets et cookies sécurisés
 - [ ] Fermer `/api/docs` au public
 - [ ] Planification des commandes, avec protection contre le chevauchement
 - [ ] Fournisseur SMTP de production
-- [ ] Sauvegardes MySQL, logs et supervision
+- [ ] Sauvegardes MySQL
 
 ### Fonctionnalités à venir
 

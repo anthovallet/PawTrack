@@ -46,7 +46,12 @@ function Tutorial({ children }) {
   const { trackRef, pinnedRef, step } = useScrollStep(STEPS.length)
 
   return (
-    <div ref={trackRef} className={styles.track} style={{ '--count': STEPS.length }}>
+    <div
+      ref={trackRef}
+      className={styles.track}
+      style={{ '--count': STEPS.length }}
+      data-started={step >= 0}
+    >
       <div ref={pinnedRef} className={styles.pinned}>
         {children}
 

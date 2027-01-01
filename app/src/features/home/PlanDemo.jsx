@@ -6,7 +6,7 @@ function PlanDemo() {
     <div className={styles.panel}>
       <p className={styles.panelTitle}>Nouvelle automatisation</p>
       <p className={`${styles.field} ${styles.appear}`}>
-        Soin <span>Vermifuge</span>
+        Protection <span>Vermifuge</span>
       </p>
       <p className={`${styles.field} ${styles.appear} ${styles.second}`}>
         Fréquence <span>Tous les 3 mois</span>

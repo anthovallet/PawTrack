@@ -139,7 +139,8 @@
       opacity: 0;
       transition: opacity 0.35s;
     }
-    .step[data-active='true'] .demo {
+    .step[data-active='true'] .demo,
+    .track[data-started='false'] .step:first-child .demo {
       opacity: 1;
     }
   }
@@ -179,6 +180,11 @@
     .step[data-active='true'] {
       opacity: 1;
       transition: opacity 0.3s 0.2s;
+    }
+    /* En arrivant, la première étape est déjà là : seule l'animation de sa
+       démonstration attend que le bloc soit bien visible. */
+    .track[data-started='false'] .step:first-child {
+      opacity: 1;
     }
     .text {
       padding-left: 0;
