@@ -7,6 +7,7 @@ namespace App\State;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Entity\MedicalEvent;
+use App\Repository\MedicalEventRepository;
 use App\Service\MedicalPlanRunner;
 use App\Service\ReminderScheduler;
 use Doctrine\ORM\EntityManagerInterface;
@@ -23,6 +24,7 @@ final class MedicalEventProcessor implements ProcessorInterface
         private readonly LockedFields $lockedFields,
         private readonly EntityManagerInterface $em,
         private readonly Security $security,
+        private readonly MedicalEventRepository $medicalEventRepository,
         private readonly MedicalPlanRunner $planRunner,
         private readonly ReminderScheduler $reminderScheduler,
     ) {
@@ -71,16 +73,32 @@ final class MedicalEventProcessor implements ProcessorInterface
         $this->em->persist($data);
         $this->em->flush();
 
-        // L'ordre compte : syncPlan() interroge la base pour savoir s'il reste
-        // une échéance ouverte, il faut donc que le flush ci-dessus ait déjà
-        // enregistré celle qu'on vient de fermer.
+        // L'ordre compte : la suite interroge la base, il faut donc que le flush
+        // ci-dessus ait déjà enregistré l'échéance qu'on vient de modifier.
         $plan = $data->getMedicalPlan();
 
-        if (null !== $plan && $data->isDone()) {
-            // Le curseur avance à la date réelle de réalisation, pas à la date
-            // prévue : un vermifuge dû le 28/07 mais fait le 16/08 décale toute
-            // la série, plutôt que de reprogrammer le suivant trop tôt.
-            $plan->setLastExecutedAt($data->getDoneAt());
+        if (null !== $plan) {
+            // Le curseur suit la date réelle de réalisation, pas la date prévue :
+            // un vermifuge dû le 28/07 mais fait le 16/08 décale toute la série.
+            // Il est recalculé, et non copié depuis l'échéance reçue : corriger
+            // un ancien soin le ramènerait sinon en arrière.
+            $previousCursor = $plan->getLastExecutedAt();
+            $cursor = $this->medicalEventRepository->findLastDoneAt($plan);
+            $plan->setLastExecutedAt($cursor);
+
+            if ($data->isDone()) {
+                // Date de réalisation corrigée : l'échéance suivante, déjà créée,
+                // se décale avec elle. Comparaison au jour : le formulaire renvoie
+                // `doneAt` sans l'heure, ce n'est pas une correction.
+                if ($previousCursor?->format('Y-m-d') !== $cursor?->format('Y-m-d')) {
+                    $this->planRunner->applyPlanChanges($plan, rename: false, reschedule: true);
+                }
+            } elseif ($previous instanceof MedicalEvent && $previous->isDone()) {
+                // Soin dé-validé : il redevient l'occurrence ouverte du plan, celle
+                // que sa validation avait engendrée n'a plus lieu d'être.
+                $this->planRunner->removeOtherOpenOccurrences($plan, $data);
+            }
+
             $this->planRunner->syncPlan($plan);
             $this->em->flush();
         }

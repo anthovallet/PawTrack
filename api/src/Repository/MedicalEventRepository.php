@@ -55,6 +55,23 @@ class MedicalEventRepository extends ServiceEntityRepository
     }
 
     /**
+     * Date de la réalisation la plus récente d'un plan, null s'il n'a jamais été fait.
+     */
+    public function findLastDoneAt(MedicalPlan $plan): ?\DateTimeImmutable
+    {
+        $lastDoneAt = $this->createQueryBuilder('me')
+            ->select('MAX(me.doneAt)')
+            ->andWhere('me.medicalPlan = :plan')
+            ->andWhere('me.isDone = true')
+            ->setParameter('plan', $plan)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        // MAX() renvoie une chaîne, ou null si aucune ligne ne correspond.
+        return null === $lastDoneAt ? null : new \DateTimeImmutable($lastDoneAt);
+    }
+
+    /**
      * Les échéances dont les rappels peuvent avoir dérivé de leur date.
      *
      * Deux populations, et deux seulement :

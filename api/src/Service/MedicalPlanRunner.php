@@ -125,6 +125,19 @@ class MedicalPlanRunner
     }
 
     /**
+     * Supprime les occurrences ouvertes du plan autres que celle à garder, sans
+     * flush. Leurs rappels partent avec elles (cascade sur MedicalEvent::reminders).
+     */
+    public function removeOtherOpenOccurrences(MedicalPlan $plan, MedicalEvent $kept): void
+    {
+        foreach ($plan->getMedicalEvents() as $event) {
+            if ($event !== $kept && !$event->isDone()) {
+                $this->em->remove($event);
+            }
+        }
+    }
+
+    /**
      * Date de la prochaine échéance : le dernier passage décalé de la fréquence.
      *
      * Un plan jamais exécuté est dû immédiatement — sans quoi une automatisation

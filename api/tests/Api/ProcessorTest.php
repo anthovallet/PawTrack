@@ -230,6 +230,106 @@ class ProcessorTest extends WebTestCase
         self::assertCount(1, array_filter($occurrences, static fn (MedicalEvent $e): bool => !$e->isDone()));
     }
 
+    /** Corriger un ancien soin ne doit pas ramener le curseur du plan en arrière. */
+    public function testEditingAnOldDoneOccurrenceKeepsTheCursorOnTheLatestOne(): void
+    {
+        $plan = $this->createPlan();
+        $first = $this->occurrencesOf($plan)[0];
+        $this->markOccurrenceDone($first, '2030-12-15');
+        $this->markOccurrenceDone($this->occurrencesOf($this->reload($plan))[1], '2031-03-20');
+
+        $this->request('PATCH', "/api/medical_events/{$first->getId()}", ['description' => 'Bien toléré']);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('2031-03-20', $this->reload($plan)->getLastExecutedAt()->format('Y-m-d'));
+    }
+
+    /** Une date saisie trop tard puis corrigée : le curseur doit pouvoir reculer. */
+    public function testCorrectingTheLatestDoneDateMovesTheCursorBack(): void
+    {
+        $plan = $this->createPlan();
+        $first = $this->occurrencesOf($plan)[0];
+        $this->markOccurrenceDone($first, '2030-12-15');
+
+        $this->request('PATCH', "/api/medical_events/{$first->getId()}", ['doneAt' => '2030-12-01']);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('2030-12-01', $this->reload($plan)->getLastExecutedAt()->format('Y-m-d'));
+    }
+
+    /** Fait le 15/12 puis corrigé au 01/12 : la suivante passe du 15/03 au 01/03, rappels compris. */
+    public function testCorrectingTheLatestDoneDateReschedulesTheNextOccurrence(): void
+    {
+        $plan = $this->createPlan();
+        $first = $this->occurrencesOf($plan)[0];
+        $this->markOccurrenceDone($first, '2030-12-15');
+
+        $this->request('PATCH', "/api/medical_events/{$first->getId()}", ['doneAt' => '2030-12-01']);
+
+        self::assertResponseIsSuccessful();
+        $occurrences = $this->occurrencesOf($this->reload($plan));
+        self::assertCount(2, $occurrences);
+        self::assertSame('2031-03-01', $occurrences[1]->getDate()->format('Y-m-d'));
+        self::assertSame(['2031-02-22 08:00', '2031-02-28 08:00'], $this->pendingReminderDates($occurrences[1]));
+    }
+
+    /**
+     * Le formulaire renvoie `doneAt` sans l'heure : le même jour n'est pas une
+     * correction, l'échéance suivante reportée à la main garde sa date.
+     */
+    public function testResendingTheSameDoneDayKeepsAManuallyMovedNextOccurrence(): void
+    {
+        $plan = $this->createPlan();
+        $first = $this->occurrencesOf($plan)[0];
+        $this->markOccurrenceDone($first, '2030-12-15T14:30:00');
+        $next = $this->occurrencesOf($this->reload($plan))[1];
+        $this->request('PATCH', "/api/medical_events/{$next->getId()}", ['date' => '2031-03-25']);
+        self::assertResponseIsSuccessful();
+
+        $this->request('PATCH', "/api/medical_events/{$first->getId()}", ['description' => 'Bien toléré', 'doneAt' => '2030-12-15']);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('2031-03-25', $this->reload($next)->getDate()->format('Y-m-d'));
+    }
+
+    /** Le soin dé-validé redevient l'occurrence ouverte : la suivante disparaît avec ses rappels. */
+    public function testUndoingADoneOccurrenceRemovesTheNextOne(): void
+    {
+        $plan = $this->createPlan();
+        $first = $this->occurrencesOf($plan)[0];
+        $this->markOccurrenceDone($first, '2030-12-15');
+        $next = $this->occurrencesOf($this->reload($plan))[1];
+        $nextId = $next->getId();
+        $reminderIds = array_map(static fn (Reminder $r): int => $r->getId(), $next->getReminders()->toArray());
+        self::assertCount(2, $reminderIds);
+
+        $this->request('PATCH', "/api/medical_events/{$first->getId()}", ['isDone' => false]);
+
+        self::assertResponseIsSuccessful();
+        $this->em()->clear();
+        self::assertNull($this->em()->find(MedicalEvent::class, $nextId));
+        foreach ($reminderIds as $id) {
+            self::assertNull($this->em()->find(Reminder::class, $id));
+        }
+        $occurrences = $this->occurrencesOf($this->find(MedicalPlan::class, $plan->getId()));
+        self::assertCount(1, $occurrences);
+        self::assertSame($first->getId(), $occurrences[0]->getId());
+        self::assertSame('2030-12-01', $occurrences[0]->getDate()->format('Y-m-d'));
+    }
+
+    /** Dé-valider le seul soin fait : le plan n'a plus jamais été exécuté. */
+    public function testUndoingTheOnlyDoneOccurrenceClearsTheCursor(): void
+    {
+        $plan = $this->createPlan();
+        $first = $this->occurrencesOf($plan)[0];
+        $this->markOccurrenceDone($first, '2030-12-15');
+
+        $this->request('PATCH', "/api/medical_events/{$first->getId()}", ['isDone' => false]);
+
+        self::assertResponseIsSuccessful();
+        self::assertNull($this->reload($plan)->getLastExecutedAt());
+    }
+
     /**
      * Supprimer un plan supprime son occurrence ouverte (et ses rappels en
      * attente), mais garde les échéances faites : c'est l'historique du carnet.
@@ -405,8 +505,12 @@ class ProcessorTest extends WebTestCase
 
     private function markFirstOccurrenceDone(MedicalPlan $plan, string $doneAt): void
     {
-        $first = $this->occurrencesOf($plan)[0];
-        $this->request('PATCH', "/api/medical_events/{$first->getId()}", ['isDone' => true, 'doneAt' => $doneAt]);
+        $this->markOccurrenceDone($this->occurrencesOf($plan)[0], $doneAt);
+    }
+
+    private function markOccurrenceDone(MedicalEvent $event, string $doneAt): void
+    {
+        $this->request('PATCH', "/api/medical_events/{$event->getId()}", ['isDone' => true, 'doneAt' => $doneAt]);
         self::assertResponseIsSuccessful();
     }
 
