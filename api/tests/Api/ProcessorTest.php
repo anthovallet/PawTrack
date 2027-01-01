@@ -317,6 +317,26 @@ class ProcessorTest extends WebTestCase
         self::assertSame('2030-12-01', $occurrences[0]->getDate()->format('Y-m-d'));
     }
 
+    /** Rouvrir un ancien soin ferait perdre l'échéance engendrée par le plus récent. */
+    public function testUndoingAnOldDoneOccurrenceIsRefused(): void
+    {
+        $plan = $this->createPlan();
+        $first = $this->occurrencesOf($plan)[0];
+        $this->markOccurrenceDone($first, '2030-12-15');
+        $this->markOccurrenceDone($this->occurrencesOf($this->reload($plan))[1], '2031-03-20');
+
+        $this->request('PATCH', "/api/medical_events/{$first->getId()}", ['isDone' => false]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(['isDone'], array_column($this->json()['violations'], 'propertyPath'));
+        $this->em()->clear();
+        $occurrences = $this->occurrencesOf($this->find(MedicalPlan::class, $plan->getId()));
+        self::assertCount(3, $occurrences);
+        self::assertTrue($occurrences[0]->isDone());
+        self::assertSame('2031-06-20', $occurrences[2]->getDate()->format('Y-m-d'));
+        self::assertCount(2, $this->pendingReminderDates($occurrences[2]));
+    }
+
     /** Dé-valider le seul soin fait : le plan n'a plus jamais été exécuté. */
     public function testUndoingTheOnlyDoneOccurrenceClearsTheCursor(): void
     {
