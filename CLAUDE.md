@@ -260,7 +260,7 @@ Dépôt
 - [ ] Soin récurrent : prérempli par la fréquence. Une date modifiée ne décale que la
   prochaine échéance, la fréquence du plan ne change pas
 - [ ] Saisie de visite : une date de renouvellement par soin coché
-- [ ] Corriger le curseur : modifier un ancien soin fait ramène `lastExecutedAt` en
+- [x] Corriger le curseur : modifier un ancien soin fait ramène `lastExecutedAt` en
   arrière (`MedicalEventProcessor`)
 
 2. Sécurité du compte, avec la page « Mon profil »

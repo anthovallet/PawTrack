@@ -72,7 +72,7 @@ function EventForm({ animalId, animalTypeIri, medicalEvent, onSuccess }) {
     {
       onSuccess,
       setError,
-      fields: ['name', 'medicalType', 'protection', 'date', 'description', 'doneAt'],
+      fields: ['name', 'medicalType', 'protection', 'date', 'description', 'isDone', 'doneAt'],
     },
   )
 
@@ -175,6 +175,7 @@ function EventForm({ animalId, animalTypeIri, medicalEvent, onSuccess }) {
         <input type="checkbox" {...register('isDone')} />
         <span>C’est fait</span>
       </label>
+      {errors.isDone && <p className={styles.fieldError}>{errors.isDone.message}</p>}
 
       {isDone && (
         <Field label="Fait le" error={errors.doneAt}>
